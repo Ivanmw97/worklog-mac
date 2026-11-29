@@ -29,7 +29,7 @@ Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commi
 - Dos commits separados por 120 minutos o menos forman parte de la misma sesión (`--gap`).
 - A cada sesión se le suman 30 minutos antes del primer commit (`--lead`).
 - Hay una sola línea de tiempo para todos los repos. El tiempo previo a un commit se asigna a su repo.
-- Una sesión que cruza la medianoche cuenta en el día en que empieza.
+- Cada entrada del borrador (el tramo de un repo dentro de una sesión) cuenta en el día en que empieza.
 - Las horas son estimadas: no incluyen trabajo sin commits y se quedan cortas si se hacen muchos commits seguidos al final.
 
 ## Qué se lee
@@ -38,3 +38,11 @@ Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commi
 - Se excluyen los merges y el stash.
 - Las copias de un commit (rebase, cherry-pick) cuentan una vez si conservan email, fecha de autor y asunto.
 - Un squash no se detecta: si la rama original sigue existiendo, se leen el squash y los originales.
+
+## Correcciones
+
+- Se guardan en `~/Library/Application Support/Worklog/entries.json`. La estimación no se guarda: se recalcula.
+- Una corrección queda ligada a sus commits por email, fecha de autor y asunto, así que sobrevive a un rebase que los conserve. Si cambia el asunto, el commit vuelve a aparecer como nuevo.
+- Los commits nuevos de un bloque ya corregido se estiman desde el último commit corregido.
+- Los solapes se marcan para revisar; no se recortan.
+- Se marca «Revisar» cuando hay 3 o más commits en 2 minutos.

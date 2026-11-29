@@ -1,131 +1,227 @@
 import SwiftUI
 import WorklogCore
 
+enum EditorSelection: Equatable {
+    case entry(String)
+    case new
+}
+
 struct DraftView: View {
     static let windowID = "draft"
 
     let model: AppModel
 
-    @State private var selectedMonth: Date?
+    @State private var chosenMonth: Date?
+    @State private var project: String?
+    @State private var selection: EditorSelection?
+    @State private var isShowingSources = false
 
     var body: some View {
         NavigationSplitView {
-            SidebarView(model: model)
-                .navigationSplitViewColumnWidth(min: 220, ideal: 260)
+            ProjectsSidebar(
+                model: model,
+                entries: monthEntries,
+                project: $project,
+                showSources: { isShowingSources = true }
+            )
+            .navigationSplitViewColumnWidth(min: 200, ideal: 230)
         } detail: {
-            detail
-                .toolbar {
-                    Picker("Periodo", selection: $selectedMonth) {
-                        Text("Todo el historial").tag(Date?.none)
-                        ForEach(months, id: \.self) { month in
-                            Text(month.formatted(.dateTime.month(.wide).year())).tag(Date?.some(month))
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 16) {
+                    errors
+                    monthHeader
+                    summary
+                    entryList
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+                if selection != nil {
+                    Divider()
+                    editor
+                        .frame(width: 320)
+                }
+            }
+            .toolbar {
+                Button("Actualizar", systemImage: "arrow.clockwise") {
+                    Task { await model.reload() }
+                }
+                .disabled(model.isLoading)
+            }
+        }
+        .sheet(isPresented: $isShowingSources) {
+            VStack(spacing: 0) {
+                SidebarView(model: model)
+                Divider()
+                Button("Listo") { isShowingSources = false }
+                    .keyboardShortcut(.defaultAction)
+                    .padding()
+            }
+            .frame(width: 440, height: 460)
+        }
+    }
+
+    @ViewBuilder
+    private var errors: some View {
+        ForEach([model.loadingError, model.savingError].compactMap { $0 } + model.errors, id: \.self) { error in
+            Label(error, systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.red)
+                .textSelection(.enabled)
+        }
+    }
+
+    private var monthHeader: some View {
+        HStack {
+            Button("Mes anterior", systemImage: "chevron.left") {
+                move(to: months.last { $0 < month })
+            }
+            .disabled(!months.contains { $0 < month })
+
+            Text(month.formatted(.dateTime.month(.wide).year()))
+                .font(.title2.bold())
+
+            Button("Mes siguiente", systemImage: "chevron.right") {
+                move(to: months.first { $0 > month })
+            }
+            .disabled(!months.contains { $0 > month })
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(visibleEntries.totalDuration.hoursText)
+                .font(.system(size: 38, weight: .bold))
+                .monospacedDigit()
+            Text("Sin revisar (estimadas): \(visibleEntries.filter { $0.origin == .estimated }.totalDuration.hoursText)")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var entryList: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 8) {
+                if model.isLoading && model.draft.entries.isEmpty {
+                    ProgressView("Leyendo repos…")
+                } else if visibleEntries.isEmpty {
+                    Text(model.repositories.isEmpty
+                        ? "Para empezar, añade tus repos y marca tus emails en «Repos y emails»."
+                        : "No hay horas en este mes.")
+                        .foregroundStyle(.secondary)
+                }
+
+                ForEach(days, id: \.date) { day in
+                    HStack {
+                        Text(day.date.formatted(.dateTime.weekday(.wide).day()))
+                        Spacer()
+                        Text(day.entries.totalDuration.hoursText)
+                    }
+                    .font(.headline)
+                    .padding(.top, 8)
+
+                    ForEach(day.entries) { entry in
+                        EntryCard(model: model, entry: entry, isSelected: selection == .entry(entry.id)) {
+                            selection = .entry(entry.id)
                         }
                     }
-
-                    Button("Actualizar", systemImage: "arrow.clockwise") {
-                        Task { await model.reload() }
-                    }
-                    .disabled(model.isLoading)
                 }
-        }
-        .onChange(of: months) {
-            if let selectedMonth, !months.contains(selectedMonth) {
-                self.selectedMonth = nil
+
+                Button("Añadir horas a mano", systemImage: "plus") {
+                    selection = .new
+                }
+                .disabled(!model.canEdit || model.repositories.isEmpty)
+                .padding(.top, 8)
+
+                if !hiddenEntries.isEmpty {
+                    DisclosureGroup("Borradas: \(hiddenEntries.count)") {
+                        ForEach(hiddenEntries) { entry in
+                            HStack {
+                                Text("\(entry.start.formatted(date: .abbreviated, time: .shortened)) · \(model.name(of: entry.project)) · \(entry.duration.hoursText)")
+                                Spacer()
+                                Button("Recuperar") { model.restore(entry) }
+                            }
+                        }
+                    }
+                    .padding(.top, 8)
+                }
             }
         }
     }
 
     @ViewBuilder
-    private var detail: some View {
-        if model.isLoading && model.sessions.isEmpty {
-            ProgressView("Leyendo repos…")
-        } else if model.sessions.isEmpty {
-            ContentUnavailableView(
-                "Sin horas que mostrar",
-                systemImage: "clock",
-                description: Text("Añade un repo y marca tus emails.")
-            )
-        } else {
-            List {
-                Section("Total estimado: \(visibleSessions.totalDuration.hoursText)") {
-                    ForEach(totals, id: \.path) { total in
-                        LabeledContent(model.name(of: total.path), value: total.duration.hoursText)
-                    }
-                }
-
-                ForEach(days, id: \.date) { day in
-                    Section("\(day.date.formatted(date: .complete, time: .omitted)) · \(day.sessions.totalDuration.hoursText)") {
-                        ForEach(day.sessions, id: \.start) { session in
-                            SessionRow(model: model, session: session)
-                        }
-                    }
-                }
+    private var editor: some View {
+        switch selection {
+        case .some(.new):
+            EntryEditor(model: model, entry: nil, defaultStart: defaultStart, onSaved: show, onClose: close)
+                .id("new")
+        case let .some(.entry(id)):
+            if let entry = model.draft.entries.first(where: { $0.id == id }) {
+                EntryEditor(model: model, entry: entry, defaultStart: entry.start, onSaved: show, onClose: close)
+                    // Si la entrada cambia al releer Git, el formulario debe empezar de nuevo.
+                    .id(entry)
+            } else {
+                Text("Esta entrada ya no existe.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxHeight: .infinity)
             }
+        case .none:
+            EmptyView()
         }
+    }
+
+    private func show(_ id: String, startingAt start: Date) {
+        chosenMonth = monthStart(of: start)
+        project = nil
+        selection = .entry(id)
+    }
+
+    private func close() {
+        selection = nil
+    }
+
+    private func move(to newMonth: Date?) {
+        chosenMonth = newMonth
+        selection = nil
+    }
+
+    private func monthStart(of date: Date) -> Date {
+        Calendar.current.dateInterval(of: .month, for: date)?.start ?? date
     }
 
     private var months: [Date] {
-        let starts = model.sessions.map {
-            Calendar.current.dateInterval(of: .month, for: $0.start)?.start ?? $0.start
-        }
-        return Set(starts).sorted(by: >)
+        let withEntries = (model.draft.entries + model.draft.hidden).map { monthStart(of: $0.start) }
+        return Set(withEntries + [monthStart(of: .now)]).sorted()
     }
 
-    private var visibleSessions: [WorkSession] {
-        guard let selectedMonth else { return model.sessions }
-        return model.sessions.starting(in: .month, of: selectedMonth)
+    private var month: Date {
+        chosenMonth
+            ?? model.draft.entries.last.map { monthStart(of: $0.start) }
+            ?? monthStart(of: .now)
     }
 
-    private var totals: [(path: String, duration: TimeInterval)] {
-        SessionEstimator.totals(of: visibleSessions)
-            .map { (path: $0.key, duration: $0.value) }
-            .sorted { $0.duration > $1.duration }
+    private var monthEntries: [DraftEntry] {
+        model.draft.entries.starting(in: .month, of: month)
     }
 
-    private var days: [(date: Date, sessions: [WorkSession])] {
-        Dictionary(grouping: visibleSessions) { Calendar.current.startOfDay(for: $0.start) }
-            .map { (date: $0.key, sessions: $0.value) }
+    private var visibleEntries: [DraftEntry] {
+        monthEntries.filter { project == nil || $0.project == project }
+    }
+
+    private var hiddenEntries: [DraftEntry] {
+        model.draft.hidden.starting(in: .month, of: month)
+    }
+
+    private var days: [(date: Date, entries: [DraftEntry])] {
+        Dictionary(grouping: visibleEntries) { Calendar.current.startOfDay(for: $0.start) }
+            .map { (date: $0.key, entries: $0.value) }
             .sorted { $0.date > $1.date }
     }
-}
 
-private struct SessionRow: View {
-    let model: AppModel
-    let session: WorkSession
-
-    var body: some View {
-        DisclosureGroup {
-            ForEach(Array(session.blocks.enumerated()), id: \.offset) { _, block in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(model.name(of: block.project)) · \(block.duration.hoursText)")
-                        .font(.headline)
-                    ForEach(block.commits) { commit in
-                        Text(commit.subject)
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 4)
-            }
-        } label: {
-            LabeledContent {
-                Text(session.duration.hoursText)
-                    .monospacedDigit()
-            } label: {
-                Text("\(time(session.start)) – \(time(session.end))")
-                Text(summary)
-            }
+    private var defaultStart: Date {
+        if Calendar.current.isDate(month, equalTo: .now, toGranularity: .month) {
+            return Date.now.addingTimeInterval(-3600)
         }
-    }
-
-    private var summary: String {
-        let names = Set(session.blocks.map { model.name(of: $0.project) }).sorted()
-        let commitCount = session.blocks.reduce(0) { $0 + $1.commits.count }
-        return "\(names.joined(separator: ", ")) · commits: \(commitCount)"
-    }
-
-    private func time(_ date: Date) -> String {
-        date.formatted(date: .omitted, time: .shortened)
+        return Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: month) ?? month
     }
 }

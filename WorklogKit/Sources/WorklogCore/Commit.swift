@@ -13,6 +13,11 @@ public struct Commit: Sendable, Hashable, Identifiable {
 
     public var id: String { "\(repository)#\(hash)" }
 
+    // Rebase y cherry-pick cambian el hash, pero conservan autor, fecha de autor y asunto.
+    public var fingerprint: String {
+        "\(authorEmail.lowercased())|\(Int(authorDate.timeIntervalSince1970))|\(subject)"
+    }
+
     public init(
         hash: String,
         repository: String,

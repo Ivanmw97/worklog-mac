@@ -1,0 +1,34 @@
+import Foundation
+
+public struct DraftEntry: Sendable, Hashable, Identifiable {
+    public enum Origin: Sendable, Hashable {
+        case estimated, edited, manual
+    }
+
+    public enum Warning: Sendable, Hashable {
+        case commitBurst, overlap
+    }
+
+    public let id: String
+    public let storedID: UUID?
+    public let origin: Origin
+    public let project: String
+    public let start: Date
+    public let end: Date
+    public let note: String
+    public let commits: [Commit]
+    public let commitKeys: [String]
+    public internal(set) var warnings: Set<Warning> = []
+
+    public var duration: TimeInterval { end.timeIntervalSince(start) }
+}
+
+public struct Draft: Sendable, Equatable {
+    public let entries: [DraftEntry]
+    public let hidden: [DraftEntry]
+
+    public init(entries: [DraftEntry] = [], hidden: [DraftEntry] = []) {
+        self.entries = entries
+        self.hidden = hidden
+    }
+}

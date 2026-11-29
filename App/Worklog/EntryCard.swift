@@ -1,0 +1,66 @@
+import SwiftUI
+import WorklogCore
+
+struct EntryCard: View {
+    let model: AppModel
+    let entry: DraftEntry
+    let isSelected: Bool
+    let select: () -> Void
+
+    var body: some View {
+        Button(action: select) {
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(model.color(of: entry.project))
+                    .frame(width: 8, height: 8)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text("\(model.name(of: entry.project)) · \(entry.start.timeText) – \(entry.end.timeText)")
+                            .fontWeight(.semibold)
+                        if !entry.warnings.isEmpty {
+                            badge("Revisar", color: .orange)
+                        }
+                        if entry.origin != .estimated {
+                            badge(entry.origin == .manual ? "A mano" : "Corregida", color: .blue)
+                        }
+                    }
+                    Text(detail)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer()
+
+                Text(entry.duration.hoursText)
+                    .monospacedDigit()
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(isSelected ? Color.accentColor.opacity(0.1) : .clear)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(isSelected ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: isSelected ? 2 : 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var detail: String {
+        if !entry.note.isEmpty { return entry.note }
+        guard let first = entry.commits.first else { return "Sin commits" }
+        return entry.commits.count == 1 ? first.subject : "Commits: \(entry.commits.count) · \(first.subject)"
+    }
+
+    private func badge(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: 5))
+    }
+}

@@ -1,0 +1,72 @@
+import Foundation
+
+public struct EntryBook: Sendable, Equatable {
+    public private(set) var entries: [StoredEntry]
+
+    public init(entries: [StoredEntry] = []) {
+        self.entries = entries
+    }
+
+    /// Guarda una corrección de `original` o, si es `nil`, unas horas añadidas a mano.
+    @discardableResult
+    public mutating func save(
+        _ original: DraftEntry?,
+        project: String,
+        start: Date,
+        end: Date,
+        note: String,
+        now: Date = Date()
+    ) -> UUID {
+        upsert(StoredEntry(
+            id: original?.storedID ?? UUID(),
+            project: project,
+            start: start,
+            end: end,
+            note: note,
+            commitKeys: original?.commitKeys ?? [],
+            isHidden: false,
+            isUntouched: false,
+            modifiedAt: now
+        ))
+    }
+
+    public mutating func hide(_ entry: DraftEntry, now: Date = Date()) {
+        upsert(StoredEntry(
+            id: entry.storedID ?? UUID(),
+            project: entry.project,
+            start: entry.start,
+            end: entry.end,
+            note: entry.note,
+            commitKeys: entry.commitKeys,
+            isHidden: true,
+            isUntouched: entry.origin == .estimated,
+            modifiedAt: now
+        ))
+    }
+
+    public mutating func restore(_ id: UUID, now: Date = Date()) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        if entries[index].isUntouched {
+            revertToEstimate(id, now: now)
+        } else {
+            entries[index].isHidden = false
+            entries[index].modifiedAt = now
+        }
+    }
+
+    public mutating func revertToEstimate(_ id: UUID, now: Date = Date()) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        entries[index].discardedAt = now
+        entries[index].modifiedAt = now
+    }
+
+    @discardableResult
+    private mutating func upsert(_ entry: StoredEntry) -> UUID {
+        if let index = entries.firstIndex(where: { $0.id == entry.id }) {
+            entries[index] = entry
+        } else {
+            entries.append(entry)
+        }
+        return entry.id
+    }
+}

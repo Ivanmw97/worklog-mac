@@ -7,9 +7,9 @@ struct MenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LabeledContent("Hoy", value: model.sessions.starting(in: .day, of: .now).totalDuration.hoursText)
-            LabeledContent("Este mes", value: model.sessions.starting(in: .month, of: .now).totalDuration.hoursText)
-            Text("Horas estimadas")
+            LabeledContent("Hoy", value: model.draft.entries.starting(in: .day, of: .now).totalDuration.hoursText)
+            LabeledContent("Este mes", value: model.draft.entries.starting(in: .month, of: .now).totalDuration.hoursText)
+            Text("Incluye estimaciones")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 

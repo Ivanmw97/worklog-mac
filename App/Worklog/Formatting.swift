@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import WorklogCore
 
 extension TimeInterval {
@@ -8,12 +9,27 @@ extension TimeInterval {
     }
 }
 
-extension Sequence where Element == WorkSession {
+extension Date {
+    var timeText: String {
+        formatted(date: .omitted, time: .shortened)
+    }
+}
+
+extension Sequence where Element == DraftEntry {
     var totalDuration: TimeInterval {
         reduce(0) { $0 + $1.duration }
     }
 
-    func starting(in component: Calendar.Component, of date: Date) -> [WorkSession] {
+    func starting(in component: Calendar.Component, of date: Date) -> [DraftEntry] {
         filter { Calendar.current.isDate($0.start, equalTo: date, toGranularity: component) }
+    }
+}
+
+extension AppModel {
+    private static let palette: [Color] = [.blue, .orange, .purple, .teal, .pink, .brown]
+
+    func color(of path: String) -> Color {
+        guard let index = repositories.firstIndex(of: path) else { return .gray }
+        return Self.palette[index % Self.palette.count]
     }
 }

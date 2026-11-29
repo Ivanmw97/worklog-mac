@@ -20,21 +20,79 @@ private struct ReadResult: Sendable {
 final class AppModel {
     private(set) var repositories: [String]
     private(set) var selectedEmails: Set<String>
-    private(set) var sessions: [WorkSession] = []
+    private(set) var draft = Draft()
+    private(set) var loadingError: String?
+    private(set) var savingError: String?
     private(set) var authors: [Author] = []
     private(set) var errors: [String] = []
     private(set) var isLoading = false
 
     private var commits: [Commit] = []
+    private var sessions: [WorkSession] = []
+    private var book = EntryBook()
+    private let store = EntryStore(
+        url: URL.applicationSupportDirectory.appending(path: "Worklog/entries.json")
+    )
     private var latestLoad = 0
 
     private static let repositoriesKey = "repositories"
     private static let emailsKey = "emails"
 
+    // Si no se pudo leer el archivo, guardar encima destruiría las correcciones.
+    var canEdit: Bool { loadingError == nil }
+
     init() {
         repositories = UserDefaults.standard.stringArray(forKey: Self.repositoriesKey) ?? []
         selectedEmails = Set(UserDefaults.standard.stringArray(forKey: Self.emailsKey) ?? [])
+        do {
+            book = try store.load()
+        } catch {
+            loadingError = "No se pudieron leer tus horas guardadas en \(store.url.path): \(error.localizedDescription)"
+        }
+        rebuildDraft()
         Task { await reload() }
+    }
+
+    @discardableResult
+    func save(_ entry: DraftEntry?, project: String, start: Date, end: Date, note: String) -> String? {
+        var id: UUID?
+        let saved = change { id = $0.save(entry, project: project, start: start, end: end, note: note) }
+        return saved ? id?.uuidString : nil
+    }
+
+    func hide(_ entry: DraftEntry) {
+        change { $0.hide(entry) }
+    }
+
+    func restore(_ entry: DraftEntry) {
+        guard let id = entry.storedID else { return }
+        change { $0.restore(id) }
+    }
+
+    func revertToEstimate(_ entry: DraftEntry) {
+        guard let id = entry.storedID else { return }
+        change { $0.revertToEstimate(id) }
+    }
+
+    @discardableResult
+    private func change(_ apply: (inout EntryBook) -> Void) -> Bool {
+        guard canEdit else { return false }
+        var updated = book
+        apply(&updated)
+        do {
+            try store.save(updated)
+        } catch {
+            savingError = "No se pudo guardar: \(error.localizedDescription)"
+            return false
+        }
+        book = updated
+        savingError = nil
+        rebuildDraft()
+        return true
+    }
+
+    private func rebuildDraft() {
+        draft = DraftBuilder.draft(sessions: sessions, stored: book.entries)
     }
 
     func add(_ urls: [URL]) {
@@ -94,6 +152,7 @@ final class AppModel {
     private func estimate() {
         let mine = CommitSelection.authored(by: Array(selectedEmails), in: commits)
         sessions = SessionEstimator.sessions(from: CommitSelection.deduplicated(mine), project: \.repository)
+        rebuildDraft()
     }
 
     private nonisolated static func read(_ paths: [String]) -> ReadResult {

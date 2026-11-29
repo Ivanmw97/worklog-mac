@@ -1,0 +1,103 @@
+import Foundation
+
+public enum DraftBuilder {
+    private static let burstSize = 3
+    private static let burstWindow: TimeInterval = 120
+
+    public static func draft(sessions: [WorkSession], stored: [StoredEntry]) -> Draft {
+        let active = stored.filter { $0.discardedAt == nil }
+        let claimed = Set(active.flatMap(\.commitKeys))
+        let commitsByKey = Dictionary(
+            sessions.flatMap(\.blocks).flatMap(\.commits).map { ($0.fingerprint, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        let saved = active.map { entry(from: $0, commitsByKey: commitsByKey) }
+        let estimated = sessions.flatMap(\.blocks).flatMap { estimatedEntries(in: $0, excluding: claimed) }
+
+        let hiddenIDs = Set(active.filter(\.isHidden).map(\.id))
+        let isHidden = { (entry: DraftEntry) in entry.storedID.map { hiddenIDs.contains($0) } ?? false }
+
+        return Draft(
+            entries: markingOverlaps((estimated + saved.filter { !isHidden($0) }).sorted(by: chronologically)),
+            hidden: saved.filter(isHidden).sorted(by: chronologically)
+        )
+    }
+
+    private static func estimatedEntries(in block: TimeBlock, excluding claimed: Set<String>) -> [DraftEntry] {
+        var entries: [DraftEntry] = []
+        var run: [Commit] = []
+        var runStart = block.start
+
+        func closeRun() {
+            guard let first = run.first, let last = run.last else { return }
+            entries.append(DraftEntry(
+                id: "estimated-\(first.fingerprint)",
+                storedID: nil,
+                origin: .estimated,
+                project: block.project,
+                start: runStart,
+                end: last.authorDate,
+                note: "",
+                commits: run,
+                commitKeys: run.map(\.fingerprint),
+                warnings: hasBurst(run) ? [.commitBurst] : []
+            ))
+            run = []
+        }
+
+        for commit in block.commits {
+            if claimed.contains(commit.fingerprint) {
+                closeRun()
+                // Los commits nuevos de un bloque ya corregido solo suman desde el último corregido.
+                runStart = commit.authorDate
+            } else {
+                run.append(commit)
+            }
+        }
+        closeRun()
+        return entries
+    }
+
+    private static func entry(from stored: StoredEntry, commitsByKey: [String: Commit]) -> DraftEntry {
+        DraftEntry(
+            id: stored.id.uuidString,
+            storedID: stored.id,
+            origin: stored.commitKeys.isEmpty ? .manual : .edited,
+            project: stored.project,
+            start: stored.start,
+            end: stored.end,
+            note: stored.note,
+            commits: stored.commitKeys.compactMap { commitsByKey[$0] },
+            commitKeys: stored.commitKeys
+        )
+    }
+
+    private static func hasBurst(_ commits: [Commit]) -> Bool {
+        guard commits.count >= burstSize else { return false }
+        return (burstSize - 1 ..< commits.count).contains { index in
+            commits[index].authorDate.timeIntervalSince(commits[index - burstSize + 1].authorDate) <= burstWindow
+        }
+    }
+
+    // El solape se avisa y no se recorta: las horas del usuario no se cambian por su cuenta.
+    private static func markingOverlaps(_ sorted: [DraftEntry]) -> [DraftEntry] {
+        var entries = sorted
+        var latest: Int?
+
+        for index in entries.indices where entries[index].duration > 0 {
+            if let previous = latest, entries[index].start < entries[previous].end {
+                entries[index].warnings.insert(.overlap)
+                entries[previous].warnings.insert(.overlap)
+            }
+            if latest.map({ entries[index].end > entries[$0].end }) ?? true {
+                latest = index
+            }
+        }
+        return entries
+    }
+
+    private static func chronologically(_ a: DraftEntry, _ b: DraftEntry) -> Bool {
+        (a.start, a.end, a.id) < (b.start, b.end, b.id)
+    }
+}
