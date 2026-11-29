@@ -53,6 +53,12 @@ Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commi
 - Cada línea se redondea al minuto y al céntimo; los totales suman esas líneas.
 - Las etiquetas están traducidas sin revisión de un hablante nativo.
 
+## Menú de la barra
+
+- Arriba, el cronómetro; debajo, las horas de hoy y de la semana, por día y por proyecto.
+- Los avisos de estimaciones sin revisar y de entradas con avisos abren la más reciente.
+- Desde abajo se añaden horas, se abre el generador de PDF o la revisión de horas. Los iconos del pie vuelven a leer los commits, abren Ajustes y cierran la app.
+
 ## Cronómetro
 
 - Se elige proyecto (y, si se quiere, tipo y descripción) desde el menú o la ventana de horas. Al parar se guardan como una entrada editable.

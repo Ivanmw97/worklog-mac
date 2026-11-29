@@ -6,6 +6,8 @@ struct TimerCard: View {
     /// Recibe el id de las horas guardadas para poder revisarlas.
     let review: @MainActor (String) -> Void
     var onStop: (@MainActor (String) -> Void)?
+    /// Versión estrecha para el menú de la barra.
+    var isCompact = false
 
     @State private var project = ""
     @State private var activity = ""
@@ -35,6 +37,39 @@ struct TimerCard: View {
     private var idle: some View {
         notice
 
+        if isCompact {
+            compactIdle
+        } else {
+            wideIdle
+        }
+    }
+
+    @ViewBuilder
+    private var compactIdle: some View {
+        HStack(spacing: 8) {
+            PopUpPicker(
+                label: "Proyecto",
+                selection: $project,
+                options: [PopUpPicker.Option(value: "", title: "Proyecto")]
+                    + model.settings.keys.map { PopUpPicker.Option(value: $0, title: model.name(of: $0)) }
+            )
+            .frame(maxWidth: .infinity)
+
+            PopUpPicker(
+                label: "Tipo de trabajo",
+                selection: $activity,
+                options: [PopUpPicker.Option(value: "", title: "Sin tipo")]
+                    + model.activities.map { PopUpPicker.Option(value: $0, title: $0) }
+            )
+            .frame(maxWidth: .infinity)
+        }
+        noteField
+            .controlSize(.large)
+        startButton
+    }
+
+    @ViewBuilder
+    private var wideIdle: some View {
         Text("Cronómetro")
             .font(.headline)
 
@@ -90,7 +125,7 @@ struct TimerCard: View {
         Button {
             model.startTimer(project: project, activity: activity, note: note)
         } label: {
-            Label("Empezar", systemImage: "play.fill")
+            Label(isCompact ? "Empezar cronómetro" : "Empezar", systemImage: "play.fill")
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
@@ -112,11 +147,41 @@ struct TimerCard: View {
             }
             Spacer()
             Text(timer.start, style: .timer)
-                .font(.system(size: 24, weight: .bold))
+                .font(.system(size: isCompact ? 28 : 24, weight: .bold))
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
         }
 
+        if isConfirmingDiscard {
+            if !isCompact {
+                stopButton
+            }
+            // Un diálogo cerraría el panel de la barra de menús, así que se confirma en el sitio.
+            HStack {
+                Text("¿Perder este tiempo?")
+                Spacer()
+                Button("Sí, descartar", role: .destructive) {
+                    model.discardTimer()
+                    isConfirmingDiscard = false
+                }
+                Button("No") { isConfirmingDiscard = false }
+            }
+        } else if isCompact {
+            HStack(spacing: 8) {
+                stopButton
+                    .tint(.red)
+                Button("Descartar") { isConfirmingDiscard = true }
+                    .controlSize(.large)
+                    .help("Descartar sin guardar")
+            }
+        } else {
+            stopButton
+            Button("Descartar sin guardar") { isConfirmingDiscard = true }
+                .buttonStyle(.link)
+        }
+    }
+
+    private var stopButton: some View {
         Button {
             guard let result = model.stopTimer() else { return }
             note = ""
@@ -130,22 +195,6 @@ struct TimerCard: View {
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
-
-        // Un diálogo cerraría el panel de la barra de menús, así que se confirma en el sitio.
-        if isConfirmingDiscard {
-            HStack {
-                Text("¿Perder este tiempo?")
-                Spacer()
-                Button("Sí, descartar", role: .destructive) {
-                    model.discardTimer()
-                    isConfirmingDiscard = false
-                }
-                Button("No") { isConfirmingDiscard = false }
-            }
-        } else {
-            Button("Descartar sin guardar") { isConfirmingDiscard = true }
-                .buttonStyle(.link)
-        }
     }
 
     @ViewBuilder

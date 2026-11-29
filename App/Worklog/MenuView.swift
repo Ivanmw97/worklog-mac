@@ -11,29 +11,21 @@ struct MenuView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if model.settings.hasCompletedSetup {
-                TimerCard(model: model) { open(.entry($0)) }
-                reportButton
+                TimerCard(model: model, review: { open(.entry($0)) }, isCompact: true)
                 summaryAndDetail
+                Divider()
+                actions
             } else {
                 Text("Falta elegir tus repos y tus emails.")
                 Button("Empezar", action: openDraft)
                     .buttonStyle(.borderedProminent)
+                Divider()
             }
 
-            Divider()
-            actions
+            bottomBar
         }
         .padding(14)
         .frame(width: 340)
-    }
-
-    private var reportButton: some View {
-        Button(action: openReport) {
-            Label("Crear informe o proforma en PDF", systemImage: "doc.richtext")
-                .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
     }
 
     @ViewBuilder
@@ -51,17 +43,10 @@ struct MenuView: View {
         HStack(alignment: .top) {
             figure("Hoy", today)
             Spacer()
-            figure("Esta semana", summary.duration)
+            figure("Esta semana", summary.duration, alignment: .trailing)
         }
 
         if summary.duration > 0 {
-            Text(summary.estimated > 0
-                ? "De la semana, \(summary.estimated.hoursText) son una estimación de tus commits que aún no has revisado."
-                : "Todas las horas de la semana están revisadas o añadidas por ti.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
             bars(for: summary.days)
             projects(summary.totals)
         } else {
@@ -70,11 +55,15 @@ struct MenuView: View {
             latestEntry
         }
 
-        pending
+        notices(estimated: summary.estimated)
     }
 
-    private func figure(_ title: String, _ duration: TimeInterval) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func figure(
+        _ title: String,
+        _ duration: TimeInterval,
+        alignment: HorizontalAlignment = .leading
+    ) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
             Text(title)
                 .foregroundStyle(.secondary)
             Text(duration.hoursText)
@@ -130,6 +119,7 @@ struct MenuView: View {
                     Text(total.value.hoursText)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
+                    chevron
                 }
                 .help("Ver las horas de este proyecto")
             }
@@ -154,62 +144,94 @@ struct MenuView: View {
     }
 
     @ViewBuilder
-    private var pending: some View {
+    private func notices(estimated: TimeInterval) -> some View {
+        let week = Calendar.current.dateInterval(of: .weekOfYear, for: .now)
+        let unreviewed = model.draft.entries.last {
+            $0.origin == .estimated && week?.contains($0.start) == true
+        }
         let warned = model.draft.entries.filter { !$0.warnings.isEmpty }
 
-        if let latest = warned.last {
-            MenuRow(perform: { open(.entry(latest.id)) }) {
-                Image(systemName: "exclamationmark.circle.fill")
-                    .foregroundStyle(.orange)
-                VStack(alignment: .leading) {
-                    Text("Entradas con avisos: \(warned.count)")
-                    Text("Commits muy seguidos u horas que coinciden. Abre la más reciente.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+        if (estimated > 0 && unreviewed != nil) || !warned.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                if estimated > 0, let unreviewed {
+                    notice("\(estimated.hoursText) estimadas sin revisar", entry: unreviewed.id)
+                        .help("Estimación de tus commits de esta semana. Abre la más reciente.")
                 }
-                Spacer()
+                if let latest = warned.last {
+                    notice(
+                        warned.count == 1 ? "1 entrada con avisos" : "\(warned.count) entradas con avisos",
+                        entry: latest.id
+                    )
+                    .help("Commits muy seguidos u horas que coinciden. Abre la más reciente.")
+                }
             }
         }
+    }
+
+    private func notice(_ title: String, entry id: String) -> some View {
+        MenuRow(perform: { open(.entry(id)) }) {
+            Image(systemName: "exclamationmark.circle")
+                .foregroundStyle(.orange)
+            Text(title)
+                .lineLimit(1)
+            Spacer()
+            chevron
+        }
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 
     private var actions: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if model.settings.hasCompletedSetup {
-                MenuRow(perform: { open(.newEntry) }) {
-                    action("Añadir horas sin commits…", "plus.circle")
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                MenuRow(isFilled: true, perform: { open(.newEntry) }) {
+                    Label("Añadir horas", systemImage: "plus.circle")
                 }
                 .disabled(!model.canEdit)
+                .help("Añadir horas sin commits")
 
-                MenuRow(perform: openDraft) {
-                    action("Ver y revisar mis horas", "list.bullet.rectangle")
+                MenuRow(isFilled: true, perform: openReport) {
+                    Label("Informe PDF", systemImage: "doc.richtext")
                 }
-
-                MenuRow(perform: { Task { await model.reload() } }) {
-                    action("Buscar commits nuevos", "arrow.clockwise")
-                    Text(readStatus)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .disabled(model.isLoading)
+                .help("Crear informe o proforma en PDF")
             }
 
-            MenuRow(perform: openSettings) {
-                action("Ajustes", "gearshape")
-            }
-
-            MenuRow(perform: { NSApp.terminate(nil) }) {
-                action("Salir de Worklog", "power")
+            MenuRow(isFilled: true, perform: openDraft) {
+                Label("Revisar mis horas", systemImage: "list.bullet.rectangle")
             }
         }
     }
 
-    @ViewBuilder
-    private func action(_ title: String, _ icon: String) -> some View {
-        Image(systemName: icon)
-            .frame(width: 18)
-        Text(title)
-        Spacer()
+    private var bottomBar: some View {
+        HStack(spacing: 4) {
+            if model.settings.hasCompletedSetup {
+                tool("Buscar commits nuevos", "arrow.clockwise") {
+                    Task { await model.reload() }
+                }
+                .disabled(model.isLoading)
+                Text(readStatus)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            tool("Ajustes", "gearshape", perform: openSettings)
+            tool("Salir de Worklog", "power") { NSApp.terminate(nil) }
+        }
+    }
+
+    private func tool(_ title: String, _ icon: String, perform: @escaping @MainActor () -> Void) -> some View {
+        Button(action: perform) {
+            Image(systemName: icon)
+                .frame(width: 30, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .help(title)
+        .accessibilityLabel(title)
     }
 
     private var readStatus: String {
@@ -240,15 +262,21 @@ struct MenuView: View {
     }
 }
 
-/// Fila que ocupa todo el ancho y se resalta al pasar el ratón.
+/// Fila que ocupa todo el ancho y se resalta al pasar el ratón; rellena, hace de botón centrado.
 private struct MenuRow<Content: View>: View {
+    private let isFilled: Bool
     private let perform: @MainActor () -> Void
     private let label: Content
 
     @State private var isHovered = false
     @Environment(\.isEnabled) private var isEnabled
 
-    init(perform: @escaping @MainActor () -> Void, @ViewBuilder label: () -> Content) {
+    init(
+        isFilled: Bool = false,
+        perform: @escaping @MainActor () -> Void,
+        @ViewBuilder label: () -> Content
+    ) {
+        self.isFilled = isFilled
         self.perform = perform
         self.label = label()
     }
@@ -257,16 +285,21 @@ private struct MenuRow<Content: View>: View {
         Button(action: perform) {
             HStack(spacing: 8) { label }
                 .padding(.horizontal, 6)
-                .padding(.vertical, 5)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, isFilled ? 8 : 5)
+                .frame(maxWidth: .infinity, alignment: isFilled ? .center : .leading)
                 .background(
-                    Color.primary.opacity(isHovered && isEnabled ? 0.09 : 0),
-                    in: RoundedRectangle(cornerRadius: 6)
+                    Color.primary.opacity(backgroundOpacity),
+                    in: RoundedRectangle(cornerRadius: isFilled ? 8 : 6)
                 )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .opacity(isEnabled ? 1 : 0.5)
         .onHover { isHovered = $0 }
+    }
+
+    private var backgroundOpacity: Double {
+        let base = isFilled ? 0.08 : 0
+        return isHovered && isEnabled ? base + 0.08 : base
     }
 }
