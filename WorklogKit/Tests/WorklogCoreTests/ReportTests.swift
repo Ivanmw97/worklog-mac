@@ -180,3 +180,38 @@ private func report(_ entries: [DraftEntry], _ query: ReportQuery) -> WorkReport
     billing.templateID = "otro"
     #expect(billing.template == .simple)
 }
+
+@Test func aProjectStyleWinsOverTheGeneralOneUntilRemoved() {
+    var billing = Billing()
+    var general = DocumentStyle()
+    general.footnote = "general"
+    billing.saveStyle(general, for: "app")
+
+    billing.setOwnStyle(true, for: "app")
+    var own = billing.style(of: "app")
+    #expect(own.footnote == "general")
+
+    own.colorHex = "#1F6F50"
+    billing.saveStyle(own, for: "app")
+    #expect(billing.style(of: "app").colorHex == "#1F6F50")
+    #expect(billing.style(of: "otro").colorHex == DocumentStyle.defaultColorHex)
+
+    billing.setOwnStyle(false, for: "app")
+    #expect(billing.style(of: "app") == general)
+    #expect(billing.rows.isEmpty)
+}
+
+@Test func aStyleWithMissingOptionsKeepsTheInitialOnes() throws {
+    let style = try JSONDecoder().decode(DocumentStyle.self, from: Data(#"{"showsLogo":false}"#.utf8))
+    var expected = DocumentStyle()
+    expected.showsLogo = false
+
+    #expect(style == expected)
+}
+
+@Test func colorsRoundTripAndPickReadableText() {
+    #expect(DocumentColor(hex: "#3C38A0")?.hex == "#3C38A0")
+    #expect(DocumentColor(hex: "azul") == nil)
+    #expect(DocumentColor(hex: "#3C38A0")?.prefersDarkText == false)
+    #expect(DocumentColor(hex: "#FFE066")?.prefersDarkText == true)
+}

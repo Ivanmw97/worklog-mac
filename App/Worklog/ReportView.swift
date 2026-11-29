@@ -85,6 +85,7 @@ struct ReportView: View {
         Form {
             contentSection
             documentSection
+            ReportStyleSection(model: model, project: project, template: template, isProforma: kind == .proforma)
         }
         .formStyle(.grouped)
     }
@@ -260,7 +261,8 @@ struct ReportView: View {
             firstDay: firstDay,
             lastDay: lastDay,
             issued: Calendar.current.startOfDay(for: .now),
-            template: template
+            template: template,
+            style: billing.style(of: project)
         )
     }
 

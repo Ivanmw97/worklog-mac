@@ -6,7 +6,7 @@ extension ReportPDF {
         let strings = document.language.strings
         let half = (PageWriter.contentWidth - 24) / 2
 
-        if let path = document.logoPath, let logo = NSImage(contentsOfFile: path),
+        if let path = document.visibleLogoPath, let logo = NSImage(contentsOfFile: path),
            logo.size.width > 0, logo.size.height > 0 {
             let scale = min(140 / logo.size.width, 56 / logo.size.height, 1)
             let size = CGSize(width: logo.size.width * scale, height: logo.size.height * scale)
@@ -24,7 +24,9 @@ extension ReportPDF {
         if document.isProforma {
             writer.row([Cell(text(strings.disclaimer, bold: true), x: 0, width: 330)])
         }
-        writer.row([Cell(text("\(strings.issued): \(day(document.issued, document))", gray: true), x: 0, width: 330)])
+        if document.style.showsIssueDate {
+            writer.row([Cell(text("\(strings.issued): \(day(document.issued, document))", gray: true), x: 0, width: 330)])
+        }
         writer.space(26)
 
         let parties = [
@@ -47,7 +49,7 @@ extension ReportPDF {
         let strings = document.language.strings
         let showsDate = document.report.lines.contains { $0.date != nil }
         let dateWidth: CGFloat = showsDate ? 72 : 0
-        let amountWidth: CGFloat = document.isProforma ? 82 : 0
+        let amountWidth: CGFloat = document.showsLineAmounts ? 82 : 0
         let hoursWidth: CGFloat = 72
         let descriptionWidth = PageWriter.contentWidth - dateWidth - hoursWidth - amountWidth - 10
         let hoursX = PageWriter.contentWidth - amountWidth - hoursWidth
@@ -61,7 +63,7 @@ extension ReportPDF {
             if showsDate {
                 row.append(Cell(text(date, bold: bold), x: 0, width: dateWidth))
             }
-            if document.isProforma {
+            if document.showsLineAmounts {
                 row.append(Cell(text(amount, bold: bold, alignment: .right), x: amountX, width: amountWidth))
             }
             return row
@@ -106,7 +108,9 @@ extension ReportPDF {
         var totals = [(strings.totalHours, hours(report.minutes), false)]
 
         if let rate = document.rate, let subtotal = report.subtotal, let total = report.total {
-            totals.append((strings.rate, money(rate, document), false))
+            if document.style.showsRate {
+                totals.append((strings.rate, money(rate, document), false))
+            }
             totals.append((strings.subtotal, money(subtotal, document), false))
             if let tax = report.tax, let percent = document.taxPercent {
                 let name = document.taxName.isEmpty ? strings.tax : document.taxName

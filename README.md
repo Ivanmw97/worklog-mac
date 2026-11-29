@@ -45,6 +45,7 @@ Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commi
 
 - Se elige proyecto, fechas, idioma y detalle (cada entrada o por tipo de trabajo), con vista previa. Se guarda en PDF o CSV donde se quiera.
 - Hay dos diseños de PDF, «Sencillo» y «Clásico». Cambian el aspecto, no las horas ni los importes, y se recuerda el último elegido. El CSV no cambia.
+- En «Apariencia» se elige el color (solo en el diseño Clásico), se muestran u ocultan el logo, la fecha de emisión, la tarifa y el importe de cada línea, y se añade una nota final. Los cambios se guardan al momento en el estilo general o, si se activa, en el propio del proyecto. El CSV no cambia.
 - «Informe de horas» no lleva importes. «Proforma» aplica la tarifa y, si se escribe, un porcentaje de impuesto.
 - La proforma no es una factura y lo dice en cada página. No tiene numeración ni aplica reglas fiscales de ningún país: el idioma solo cambia textos y formatos.
 - Por defecto entran solo las horas revisadas, añadidas a mano o cronometradas, y no se muestran los mensajes de commit.

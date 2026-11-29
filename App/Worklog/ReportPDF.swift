@@ -17,8 +17,11 @@ struct ReportDocument: Equatable {
     let lastDay: Date
     let issued: Date
     let template: ReportTemplate
+    let style: DocumentStyle
 
     var isProforma: Bool { report.subtotal != nil }
+    var showsLineAmounts: Bool { isProforma && style.showsLineAmounts }
+    var visibleLogoPath: String? { style.showsLogo ? logoPath : nil }
 
     var title: String {
         isProforma ? language.strings.proformaTitle : language.strings.reportTitle
@@ -37,7 +40,7 @@ enum ReportPDF {
         let writer = PageWriter(
             context: context,
             footer: document.isProforma ? document.language.strings.disclaimer : "",
-            band: document.template == .classic ? Palette.accent.cgColor : nil
+            band: document.template == .classic ? NSColor(document.style.color).cgColor : nil
         )
         writer.beginPage()
         switch document.template {
@@ -50,9 +53,23 @@ enum ReportPDF {
             drawClassicTable(of: document, with: writer)
             drawClassicTotals(of: document, with: writer)
         }
+        drawFootnote(of: document, with: writer)
         writer.endPage()
         context.closePDF()
         return output as Data
+    }
+
+    private static func drawFootnote(of document: ReportDocument, with writer: PageWriter) {
+        let paragraphs = document.style.footnote
+            .split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        guard !paragraphs.isEmpty else { return }
+
+        writer.space(24)
+        for paragraph in paragraphs {
+            writer.row([Cell(text(paragraph, size: 9, gray: true), x: 0, width: PageWriter.contentWidth)])
+        }
     }
 
     // Colores fijos: los del sistema cambiarían con el modo oscuro.
@@ -93,5 +110,11 @@ enum ReportPDF {
 
     static func hours(_ minutes: Int) -> String {
         TimeInterval(minutes * 60).hoursText
+    }
+}
+
+extension NSColor {
+    convenience init(_ color: DocumentColor) {
+        self.init(srgbRed: color.red, green: color.green, blue: color.blue, alpha: 1)
     }
 }

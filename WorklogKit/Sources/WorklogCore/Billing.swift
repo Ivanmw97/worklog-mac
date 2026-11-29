@@ -3,10 +3,13 @@ import Foundation
 public struct RowBilling: Codable, Sendable, Equatable {
     public var rate: Decimal?
     public var client: String?
+    /// `nil` mientras el proyecto use el estilo general.
+    public var style: DocumentStyle?
 
-    public init(rate: Decimal? = nil, client: String? = nil) {
+    public init(rate: Decimal? = nil, client: String? = nil, style: DocumentStyle? = nil) {
         self.rate = rate
         self.client = client
+        self.style = style
     }
 }
 
@@ -20,6 +23,8 @@ public struct Billing: Codable, Sendable, Equatable {
     public var logoPath: String?
     // Opcional y como texto: así se leen los ajustes anteriores y los de un diseño que no exista aquí.
     public var templateID: String?
+    /// Estilo general; opcional para leer los ajustes anteriores.
+    public var style: DocumentStyle?
     /// Por clave de fila, para que un repo suelto también pueda tener tarifa.
     public var rows: [String: RowBilling] = [:]
 
@@ -28,6 +33,29 @@ public struct Billing: Codable, Sendable, Equatable {
     public var template: ReportTemplate {
         get { templateID.flatMap { ReportTemplate(rawValue: $0) } ?? .simple }
         set { templateID = newValue.rawValue }
+    }
+
+    public func style(of key: String) -> DocumentStyle {
+        rows[key]?.style ?? style ?? DocumentStyle()
+    }
+
+    public func hasOwnStyle(_ key: String) -> Bool {
+        rows[key]?.style != nil
+    }
+
+    /// Al activarlo, el proyecto parte del estilo general; al quitarlo, vuelve a él.
+    public mutating func setOwnStyle(_ isOwn: Bool, for key: String) {
+        let start = isOwn ? style(of: key) : nil
+        update(key) { $0.style = start }
+    }
+
+    /// Cambia el estilo que esté usando el proyecto: el suyo o el general.
+    public mutating func saveStyle(_ newStyle: DocumentStyle, for key: String) {
+        if hasOwnStyle(key) {
+            update(key) { $0.style = newStyle }
+        } else {
+            style = newStyle
+        }
     }
 
     public func rate(of key: String) -> Decimal? {
