@@ -14,6 +14,14 @@ Sin sandbox y fuera de la Mac App Store.
 - `WorklogKit/Sources/worklog-cli`: herramienta de terminal para probar el paquete.
 - `App`: app en SwiftUI, en el Dock y en la barra de menús. Se abre con `App/Worklog.xcodeproj`.
 
+En `WorklogCore`: `Models`, `Estimation`, `Reports` y `Persistence`.
+
+En `App/Worklog`:
+
+- `App`: arranque y estado central (`AppModel`).
+- `Features`: una carpeta por funcionalidad (`Menu`, `Timer`, `Draft`, `Report` con su `PDF`, y `Settings`).
+- `Shared`: formatos y piezas que no pertenecen a una sola funcionalidad.
+
 ## Uso
 
 ```sh
