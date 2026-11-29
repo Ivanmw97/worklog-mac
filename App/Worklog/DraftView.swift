@@ -50,7 +50,7 @@ struct DraftView: View {
                 set: { if !$0 { selection = nil } }
             )) {
                 editor
-                    .inspectorColumnWidth(min: 250, ideal: 310, max: 420)
+                    .inspectorColumnWidth(min: 280, ideal: 360, max: 480)
             }
             .toolbar {
                 Button("Actualizar", systemImage: "arrow.clockwise") {
@@ -69,17 +69,29 @@ struct DraftView: View {
                 self.project = nil
             }
         }
-        .onChange(of: model.requestedEntryID, initial: true) {
-            openRequestedEntry()
+        .onChange(of: model.request, initial: true) {
+            handleRequest()
         }
     }
 
-    private func openRequestedEntry() {
-        guard let id = model.requestedEntryID,
-              let entry = model.draft.entries.first(where: { $0.id == id })
-        else { return }
-        model.requestedEntryID = nil
-        show(id, startingAt: entry.start)
+    private func handleRequest() {
+        guard let request = model.request else { return }
+        model.request = nil
+
+        switch request {
+        case let .entry(id):
+            if let entry = model.draft.entries.first(where: { $0.id == id }) {
+                show(id, startingAt: entry.start)
+            }
+        case .newEntry:
+            chosenMonth = monthStart(of: .now)
+            project = nil
+            selection = .new
+        case let .project(key):
+            chosenMonth = monthStart(of: .now)
+            project = key
+            selection = nil
+        }
     }
 
     @ViewBuilder
@@ -111,6 +123,20 @@ struct DraftView: View {
     }
 
     private var summary: some View {
+        HStack(alignment: .bottom) {
+            totals
+            Spacer()
+            Button("Añadir horas", systemImage: "plus") {
+                selection = .new
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(!model.canEdit)
+            .help("Para investigación, reuniones o cualquier trabajo sin commits")
+        }
+    }
+
+    private var totals: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(visibleEntries.totalDuration.hoursText)
                 .font(.system(size: 38, weight: .bold))
@@ -148,12 +174,6 @@ struct DraftView: View {
                     }
                 }
 
-                Button("Añadir horas a mano", systemImage: "plus") {
-                    selection = .new
-                }
-                .disabled(!model.canEdit || model.settings.keys.isEmpty)
-                .padding(.top, 8)
-
                 if !hiddenEntries.isEmpty {
                     DisclosureGroup("Borradas: \(hiddenEntries.count)") {
                         ForEach(hiddenEntries) { entry in
@@ -174,11 +194,26 @@ struct DraftView: View {
     private var editor: some View {
         switch selection {
         case .some(.new):
-            EntryEditor(model: model, entry: nil, defaultStart: defaultStart, onSaved: show, onClose: close)
-                .id("new")
+            EntryEditor(
+                model: model,
+                entry: nil,
+                // Solo se preselecciona el proyecto que se está mirando; con «Todos», hay que elegir.
+                defaultProject: project,
+                defaultStart: defaultStart,
+                onSaved: show,
+                onClose: close
+            )
+            .id("new")
         case let .some(.entry(id)):
             if let entry = model.draft.entries.first(where: { $0.id == id }) {
-                EntryEditor(model: model, entry: entry, defaultStart: entry.start, onSaved: show, onClose: close)
+                EntryEditor(
+                    model: model,
+                    entry: entry,
+                    defaultProject: nil,
+                    defaultStart: entry.start,
+                    onSaved: show,
+                    onClose: close
+                )
                     // Si la entrada cambia al releer Git, el formulario debe empezar de nuevo.
                     .id(entry)
             } else {
@@ -193,7 +228,9 @@ struct DraftView: View {
 
     private func show(_ id: String, startingAt start: Date) {
         chosenMonth = monthStart(of: start)
-        project = nil
+        if model.draft.entries.first(where: { $0.id == id })?.project != project {
+            project = nil
+        }
         selection = .entry(id)
     }
 

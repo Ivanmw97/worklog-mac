@@ -130,3 +130,36 @@ private func draft(_ commits: [Commit], _ book: EntryBook = EntryBook()) -> Draf
     try Data(#"{"version": 99, "entries": []}"#.utf8).write(to: store.url)
     #expect(throws: StoreError.unsupportedVersion(99)) { try store.load() }
 }
+
+@Test func manualHoursKeepTheirKindOfWork() {
+    var book = EntryBook()
+    book.save(nil, project: "app", start: date(0), end: date(60), activity: "Research", note: "line one\nline two")
+
+    let result = draft([], book)
+
+    #expect(result.entries.map(\.activity) == ["Research"])
+    #expect(result.entries.map(\.note) == ["line one\nline two"])
+    #expect(book.usedActivities == ["Research"])
+}
+
+@Test func confirmingAnEstimateWithoutChangesClearsItsWarning() {
+    let commits = [commit(0), commit(1), commit(2)]
+    let original = draft(commits).entries[0]
+    #expect(original.warnings == [.commitBurst])
+
+    var book = EntryBook()
+    book.save(original, project: original.project, start: original.start, end: original.end, note: "")
+
+    let result = draft(commits, book)
+    #expect(result.entries.map(\.origin) == [.edited])
+    #expect(result.entries.map(\.duration) == [original.duration])
+    #expect(result.entries[0].warnings.isEmpty)
+}
+
+@Test func hoursSavedBeforeKindsOfWorkStillLoad() throws {
+    let json = #"{"id":"6F1C2B8E-1111-4222-8333-944455556666","project":"app","start":0,"end":60,"note":"","commitKeys":[],"isHidden":false,"isUntouched":false,"modifiedAt":0}"#
+
+    let entry = try JSONDecoder().decode(StoredEntry.self, from: Data(json.utf8))
+
+    #expect(entry.activity == nil)
+}

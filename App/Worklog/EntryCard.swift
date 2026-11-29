@@ -23,7 +23,10 @@ struct EntryCard: View {
                             badge("Revisar", color: .orange)
                         }
                         if entry.origin != .estimated {
-                            badge(entry.origin == .manual ? "A mano" : "Corregida", color: .blue)
+                            badge(entry.origin == .manual ? "A mano" : "Revisada", color: .blue)
+                        }
+                        if !entry.activity.isEmpty {
+                            badge(entry.activity, color: .gray)
                         }
                     }
                     Text("\(entry.start.timeText) – \(entry.end.timeText) · \(detail)")
@@ -53,8 +56,8 @@ struct EntryCard: View {
     }
 
     private var detail: String {
-        if !entry.note.isEmpty { return entry.note }
-        guard let first = entry.commits.first else { return "Sin commits" }
+        if !entry.note.isEmpty { return entry.note.replacingOccurrences(of: "\n", with: " ") }
+        guard let first = entry.commits.first else { return "Sin descripción" }
         return entry.commits.count == 1 ? first.subject : "Commits: \(entry.commits.count) · \(first.subject)"
     }
 

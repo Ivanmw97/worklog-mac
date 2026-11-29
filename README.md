@@ -34,6 +34,13 @@ Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commi
 - Al eliminar un proyecto, las horas apuntadas directamente a él pasan a uno de sus repos.
 - Los ajustes se guardan en `~/Library/Application Support/Worklog/settings.json`.
 
+## Horas sin commits
+
+- «Añadir horas» sirve para investigación, reuniones y cualquier trabajo que no deja commits.
+- Cada entrada admite un tipo de trabajo (de la lista o escrito a mano) y una descripción de varias líneas.
+- Se pueden apuntar a un proyecto sin repos, creado desde el mismo formulario.
+- «Dar por buena» confirma una estimación sin cambiarla y quita el aviso de commits muy seguidos.
+
 ## Cómo se estiman las horas
 
 - Dos commits separados por 120 minutos o menos forman parte de la misma sesión (`--gap`; en la app, en Ajustes).

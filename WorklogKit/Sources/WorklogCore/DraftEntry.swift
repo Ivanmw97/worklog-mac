@@ -16,6 +16,7 @@ public struct DraftEntry: Sendable, Hashable, Identifiable {
     public let reference: String
     public let start: Date
     public let end: Date
+    public let activity: String
     public let note: String
     public let commits: [Commit]
     public let commitKeys: [String]

@@ -10,6 +10,13 @@ struct Author: Identifiable {
     var id: String { email }
 }
 
+/// Lo que otra parte de la app pide mostrar en la ventana de horas.
+enum DraftRequest: Equatable {
+    case entry(String)
+    case newEntry
+    case project(String)
+}
+
 private struct ReadResult: Sendable {
     var commits: [Commit] = []
     var errors: [String] = []
@@ -25,7 +32,8 @@ final class AppModel {
     private(set) var authors: [Author] = []
     private(set) var errors: [String] = []
     private(set) var isLoading = false
-    var requestedEntryID: String?
+    private(set) var lastReadAt: Date?
+    var request: DraftRequest?
 
     private var commits: [Commit] = []
     private var sessions: [WorkSession] = []
@@ -76,11 +84,35 @@ final class AppModel {
         )
     }
 
+    private static let commonActivities = [
+        "Desarrollo", "Investigación", "Diseño", "Reunión", "Documentación", "Pruebas",
+    ]
+
+    var activities: [String] {
+        Self.commonActivities + book.usedActivities.subtracting(Self.commonActivities).sorted()
+    }
+
     @discardableResult
-    func save(_ entry: DraftEntry?, project: String, start: Date, end: Date, note: String) -> String? {
+    func save(
+        _ entry: DraftEntry?,
+        project: String,
+        start: Date,
+        end: Date,
+        activity: String,
+        note: String
+    ) -> String? {
         var id: UUID?
-        let saved = change { id = $0.save(entry, project: project, start: start, end: end, note: note) }
+        let saved = change {
+            id = $0.save(entry, project: project, start: start, end: end, activity: activity, note: note)
+        }
         return saved ? id?.uuidString : nil
+    }
+
+    /// Crea un proyecto sin repos, para trabajo que no deja commits.
+    func createProject(named name: String) -> String? {
+        var key: String?
+        let saved = update { key = $0.addProject(named: name).key }
+        return saved ? key : nil
     }
 
     func hide(_ entry: DraftEntry) {
@@ -172,6 +204,7 @@ final class AppModel {
             .map { Author(email: $0.key, commitCount: $0.value.count) }
             .sorted { ($1.commitCount, $0.email) < ($0.commitCount, $1.email) }
         estimate()
+        lastReadAt = .now
         isLoading = false
     }
 

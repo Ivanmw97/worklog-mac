@@ -47,6 +47,7 @@ public enum DraftBuilder {
                 reference: first.repository,
                 start: runStart,
                 end: last.authorDate,
+                activity: "",
                 note: "",
                 commits: run,
                 commitKeys: run.map(\.fingerprint),
@@ -81,6 +82,7 @@ public enum DraftBuilder {
             reference: stored.project,
             start: stored.start,
             end: stored.end,
+            activity: stored.activity ?? "",
             note: stored.note,
             commits: stored.commitKeys.compactMap { commitsByKey[$0] },
             commitKeys: stored.commitKeys

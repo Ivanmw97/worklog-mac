@@ -9,6 +9,9 @@ public struct WeekSummary: Sendable, Equatable {
     public let days: [Day]
     public let totals: [String: TimeInterval]
 
+    /// Parte de la semana que sale de los commits y el usuario aún no ha confirmado.
+    public let estimated: TimeInterval
+
     public var duration: TimeInterval { days.reduce(0) { $0 + $1.duration } }
 
     public init(entries: [DraftEntry], containing date: Date, calendar: Calendar) {
@@ -20,6 +23,7 @@ public struct WeekSummary: Sendable, Equatable {
         days = dates.map { day in
             Day(date: day, duration: (byDay[day] ?? []).reduce(0) { $0 + $1.duration })
         }
+        estimated = ofWeek.filter { $0.origin == .estimated }.reduce(0) { $0 + $1.duration }
         totals = ofWeek.reduce(into: [:]) { $0[$1.project, default: 0] += $1.duration }
     }
 }

@@ -14,6 +14,7 @@ public struct EntryBook: Sendable, Equatable {
         project: String,
         start: Date,
         end: Date,
+        activity: String = "",
         note: String,
         now: Date = Date()
     ) -> UUID {
@@ -24,6 +25,7 @@ public struct EntryBook: Sendable, Equatable {
             project: reference,
             start: start,
             end: end,
+            activity: activity.isEmpty ? nil : activity,
             note: note,
             commitKeys: original?.commitKeys ?? [],
             isHidden: false,
@@ -32,12 +34,18 @@ public struct EntryBook: Sendable, Equatable {
         ))
     }
 
+    /// Tipos de trabajo ya usados, sin los descartados.
+    public var usedActivities: Set<String> {
+        Set(entries.filter { $0.discardedAt == nil }.compactMap(\.activity))
+    }
+
     public mutating func hide(_ entry: DraftEntry, now: Date = Date()) {
         upsert(StoredEntry(
             id: entry.storedID ?? UUID(),
             project: entry.reference,
             start: entry.start,
             end: entry.end,
+            activity: entry.activity.isEmpty ? nil : entry.activity,
             note: entry.note,
             commitKeys: entry.commitKeys,
             isHidden: true,

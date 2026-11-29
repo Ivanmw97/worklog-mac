@@ -6,6 +6,8 @@ public struct StoredEntry: Codable, Sendable, Hashable, Identifiable {
     public var project: String
     public var start: Date
     public var end: Date
+    // Opcional para poder leer horas guardadas antes de que existiera.
+    public var activity: String?
     public var note: String
     public var commitKeys: [String]
     public var isHidden: Bool
