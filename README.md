@@ -12,7 +12,7 @@ Sin sandbox y fuera de la Mac App Store.
 - `WorklogKit/Sources/WorklogCore`: modelos y lógica, solo con Foundation.
 - `WorklogKit/Sources/WorklogGit`: lectura de repos con el Git instalado.
 - `WorklogKit/Sources/worklog-cli`: herramienta de terminal para probar el paquete.
-- `App`: app de barra de menús en SwiftUI. Se abre con `App/Worklog.xcodeproj`.
+- `App`: app en SwiftUI, en el Dock y en la barra de menús. Se abre con `App/Worklog.xcodeproj`.
 
 ## Uso
 
@@ -41,6 +41,14 @@ Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commi
 - Se pueden apuntar a un proyecto sin repos, creado desde el mismo formulario.
 - «Dar por buena» confirma una estimación sin cambiarla y quita el aviso de commits muy seguidos.
 
+## Cronómetro
+
+- Se elige proyecto (y, si se quiere, tipo y descripción) desde el menú o la ventana de horas. Al parar se guardan como una entrada editable.
+- Sigue contando aunque se cierre la app, porque se guarda la hora de inicio en `~/Library/Application Support/Worklog/timer.json`. Tampoco se detiene si el Mac se duerme: conviene revisar las horas si se quedó encendido.
+- Los commits del mismo proyecto hechos mientras corre quedan dentro de esas horas y la estimación no vuelve a contar ese rato. Si son de otro proyecto, se marca el solape.
+- Si se borran las horas cronometradas, la estimación de sus commits vuelve a aparecer.
+- Menos de un minuto no se guarda.
+
 ## Cómo se estiman las horas
 
 - Dos commits separados por 120 minutos o menos forman parte de la misma sesión (`--gap`; en la app, en Ajustes).
@@ -61,5 +69,5 @@ Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commi
 - Se guardan en `~/Library/Application Support/Worklog/entries.json`. La estimación no se guarda: se recalcula.
 - Una corrección queda ligada a sus commits por email, fecha de autor y asunto, así que sobrevive a un rebase que los conserve. Si cambia el asunto, el commit vuelve a aparecer como nuevo.
 - Los commits nuevos de un bloque ya corregido se estiman desde el último commit corregido.
-- Los solapes se marcan para revisar; no se recortan.
+- Los solapes se marcan para revisar. Las horas guardadas nunca se recortan; solo las estimaciones ceden ante el cronómetro del mismo proyecto.
 - Se marca «Revisar» cuando hay 3 o más commits en 2 minutos.

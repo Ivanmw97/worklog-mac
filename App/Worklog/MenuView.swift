@@ -11,6 +11,7 @@ struct MenuView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if model.settings.hasCompletedSetup {
+                TimerCard(model: model) { open(.entry($0)) }
                 summaryAndDetail
             } else {
                 Text("Falta elegir tus repos y tus emails.")

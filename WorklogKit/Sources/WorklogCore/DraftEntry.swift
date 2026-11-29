@@ -18,9 +18,10 @@ public struct DraftEntry: Sendable, Hashable, Identifiable {
     public let end: Date
     public let activity: String
     public let note: String
-    public let commits: [Commit]
+    public internal(set) var commits: [Commit]
     public let commitKeys: [String]
     public internal(set) var warnings: Set<Warning> = []
+    public internal(set) var isTimed = false
 
     public var duration: TimeInterval { end.timeIntervalSince(start) }
 }

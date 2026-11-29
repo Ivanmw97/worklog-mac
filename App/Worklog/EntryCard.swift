@@ -23,7 +23,7 @@ struct EntryCard: View {
                             badge("Revisar", color: .orange)
                         }
                         if entry.origin != .estimated {
-                            badge(entry.origin == .manual ? "A mano" : "Revisada", color: .blue)
+                            badge(originTitle, color: .blue)
                         }
                         if !entry.activity.isEmpty {
                             badge(entry.activity, color: .gray)
@@ -53,6 +53,11 @@ struct EntryCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private var originTitle: String {
+        if entry.isTimed { return "Cronómetro" }
+        return entry.origin == .manual ? "A mano" : "Revisada"
     }
 
     private var detail: String {

@@ -30,7 +30,26 @@ public struct EntryBook: Sendable, Equatable {
             commitKeys: original?.commitKeys ?? [],
             isHidden: false,
             isUntouched: false,
-            modifiedAt: now
+            modifiedAt: now,
+            isTimed: original?.isTimed == true ? true : nil
+        ))
+    }
+
+    /// Convierte un cronómetro parado en horas guardadas.
+    @discardableResult
+    public mutating func record(_ timer: RunningTimer, end: Date, now: Date = Date()) -> UUID {
+        upsert(StoredEntry(
+            id: timer.id,
+            project: timer.project,
+            start: timer.start,
+            end: end,
+            activity: timer.activity,
+            note: timer.note,
+            commitKeys: [],
+            isHidden: false,
+            isUntouched: false,
+            modifiedAt: now,
+            isTimed: true
         ))
     }
 
@@ -50,7 +69,8 @@ public struct EntryBook: Sendable, Equatable {
             commitKeys: entry.commitKeys,
             isHidden: true,
             isUntouched: entry.origin == .estimated,
-            modifiedAt: now
+            modifiedAt: now,
+            isTimed: entry.isTimed ? true : nil
         ))
     }
 

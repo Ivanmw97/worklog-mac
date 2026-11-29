@@ -18,10 +18,26 @@ public enum DraftBuilder {
             uniquingKeysWith: { first, _ in first }
         )
 
-        let saved = active.map {
+        var saved = active.map {
             entry(from: $0, project: settings.key(for: $0.project), commitsByKey: commitsByKey)
         }
-        let estimated = sessions.flatMap(\.blocks).flatMap { estimatedEntries(in: $0, excluding: claimed) }
+        // Un cronómetro borrado deja de cubrir su tiempo y la estimación vuelve.
+        let timed = saved
+            .filter { entry in entry.isTimed && !active.contains { $0.isHidden && $0.id == entry.storedID } }
+            .sorted(by: chronologically)
+
+        var absorbed: [String: [Commit]] = [:]
+        let estimated = sessions.flatMap(\.blocks).flatMap { block in
+            estimatedEntries(
+                in: block,
+                excluding: claimed,
+                timed: timed.filter { $0.project == block.project },
+                absorbed: &absorbed
+            )
+        }
+        for index in saved.indices {
+            saved[index].commits += absorbed[saved[index].id] ?? []
+        }
 
         let hiddenIDs = Set(active.filter(\.isHidden).map(\.id))
         let isHidden = { (entry: DraftEntry) in entry.storedID.map { hiddenIDs.contains($0) } ?? false }
@@ -32,7 +48,12 @@ public enum DraftBuilder {
         )
     }
 
-    private static func estimatedEntries(in block: TimeBlock, excluding claimed: Set<String>) -> [DraftEntry] {
+    private static func estimatedEntries(
+        in block: TimeBlock,
+        excluding claimed: Set<String>,
+        timed: [DraftEntry],
+        absorbed: inout [String: [Commit]]
+    ) -> [DraftEntry] {
         var entries: [DraftEntry] = []
         var run: [Commit] = []
         var runStart = block.start
@@ -45,7 +66,7 @@ public enum DraftBuilder {
                 origin: .estimated,
                 project: block.project,
                 reference: first.repository,
-                start: runStart,
+                start: min(runStart, last.authorDate),
                 end: last.authorDate,
                 activity: "",
                 note: "",
@@ -61,7 +82,16 @@ public enum DraftBuilder {
                 closeRun()
                 // Los commits nuevos de un bloque ya corregido solo suman desde el último corregido.
                 runStart = commit.authorDate
+            } else if let cover = timed.first(where: { $0.start <= commit.authorDate && commit.authorDate <= $0.end }) {
+                // El cronómetro ya mide ese rato: estimarlo además lo contaría dos veces.
+                closeRun()
+                absorbed[cover.id, default: []].append(commit)
+                runStart = cover.end
             } else {
+                for interval in timed where interval.end < commit.authorDate && interval.end > runStart {
+                    closeRun()
+                    runStart = interval.end
+                }
                 run.append(commit)
             }
         }
@@ -85,7 +115,8 @@ public enum DraftBuilder {
             activity: stored.activity ?? "",
             note: stored.note,
             commits: stored.commitKeys.compactMap { commitsByKey[$0] },
-            commitKeys: stored.commitKeys
+            commitKeys: stored.commitKeys,
+            isTimed: stored.isTimed == true
         )
     }
 

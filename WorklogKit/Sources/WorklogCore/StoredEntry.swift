@@ -15,4 +15,5 @@ public struct StoredEntry: Codable, Sendable, Hashable, Identifiable {
     public var modifiedAt: Date
     // Se conserva el registro descartado para poder propagar el borrado al sincronizar.
     public var discardedAt: Date?
+    public var isTimed: Bool?
 }

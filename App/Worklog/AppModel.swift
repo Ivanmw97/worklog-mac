@@ -17,6 +17,12 @@ enum DraftRequest: Equatable {
     case project(String)
 }
 
+/// Qué pasó al parar el cronómetro, para poder decirlo.
+enum TimerNotice: Equatable {
+    case saved(id: String, project: String, duration: TimeInterval)
+    case tooShort
+}
+
 private struct ReadResult: Sendable {
     var commits: [Commit] = []
     var errors: [String] = []
@@ -33,6 +39,10 @@ final class AppModel {
     private(set) var errors: [String] = []
     private(set) var isLoading = false
     private(set) var lastReadAt: Date?
+    private(set) var timer: RunningTimer?
+    private(set) var timerNotice: TimerNotice?
+    // La barra de menús no refresca por sí sola el tiempo transcurrido.
+    private(set) var clock = Date()
     var request: DraftRequest?
 
     private var commits: [Commit] = []
@@ -44,7 +54,12 @@ final class AppModel {
     private let settingsStore = SettingsStore(
         url: URL.applicationSupportDirectory.appending(path: "Worklog/settings.json")
     )
+    private let timerStore = TimerStore(
+        url: URL.applicationSupportDirectory.appending(path: "Worklog/timer.json")
+    )
     private var latestLoad = 0
+    private var ticking: Task<Void, Never>?
+    private static let minimumTimedDuration: TimeInterval = 60
 
     // Si no se pudo leer un archivo, guardar encima destruiría lo que contiene.
     var canEdit: Bool { loadingError == nil }
@@ -69,8 +84,15 @@ final class AppModel {
             failures.append("No se pudieron leer tus horas guardadas en \(store.url.path): \(error.localizedDescription)")
         }
 
+        do {
+            timer = try timerStore.load()
+        } catch {
+            failures.append("No se pudo leer el cronómetro en \(timerStore.url.path): \(error.localizedDescription)")
+        }
+
         loadingError = failures.isEmpty ? nil : failures.joined(separator: "\n")
         rebuildDraft()
+        tick()
         Task { await reload() }
     }
 
@@ -106,6 +128,68 @@ final class AppModel {
             id = $0.save(entry, project: project, start: start, end: end, activity: activity, note: note)
         }
         return saved ? id?.uuidString : nil
+    }
+
+    var elapsed: TimeInterval? {
+        timer.map { max(clock.timeIntervalSince($0.start), 0) }
+    }
+
+    func startTimer(project: String, activity: String, note: String) {
+        guard timer == nil, !project.isEmpty else { return }
+        if setTimer(RunningTimer(project: project, activity: activity, note: note)) {
+            timerNotice = nil
+        }
+    }
+
+    @discardableResult
+    func stopTimer() -> TimerNotice? {
+        guard let timer else { return nil }
+        let end = Date()
+        let duration = end.timeIntervalSince(timer.start)
+
+        guard duration >= Self.minimumTimedDuration else {
+            guard setTimer(nil) else { return nil }
+            timerNotice = .tooShort
+            return timerNotice
+        }
+        guard change({ $0.record(timer, end: end) }), setTimer(nil) else { return nil }
+        timerNotice = .saved(id: timer.id.uuidString, project: timer.project, duration: duration)
+        // Los commits hechos mientras corría deben aparecer ya dentro de estas horas.
+        Task { await reload() }
+        return timerNotice
+    }
+
+    func discardTimer() {
+        if setTimer(nil) {
+            timerNotice = nil
+        }
+    }
+
+    @discardableResult
+    private func setTimer(_ newTimer: RunningTimer?) -> Bool {
+        guard canEdit else { return false }
+        do {
+            try timerStore.save(newTimer)
+        } catch {
+            savingError = "No se pudo guardar el cronómetro: \(error.localizedDescription)"
+            return false
+        }
+        timer = newTimer
+        savingError = nil
+        tick()
+        return true
+    }
+
+    private func tick() {
+        ticking?.cancel()
+        clock = .now
+        guard timer != nil else { return }
+        ticking = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                self?.clock = .now
+            }
+        }
     }
 
     /// Crea un proyecto sin repos, para trabajo que no deja commits.
@@ -177,12 +261,20 @@ final class AppModel {
         // Las horas apuntadas al proyecto pasan a uno de sus repos para no quedar sueltas.
         if let heir = members.first(where: \.isIncluded) ?? members.first {
             guard change({ $0.reassign(from: project.key, to: heir.path) }) else { return }
+            if var running = timer, running.project == project.key {
+                running.project = heir.path
+                guard setTimer(running) else { return }
+            }
         }
         update { $0.removeProject(project.id) }
     }
 
     func delete(_ key: String) {
         let references = settings.references(of: key)
+        // «Borrar con sus horas» incluye las que se estaban midiendo.
+        if let timer, references.contains(timer.project) || timer.project == key {
+            guard setTimer(nil) else { return }
+        }
         guard change({ $0.discard(references: references) }) else { return }
         update { $0.delete(key) }
     }

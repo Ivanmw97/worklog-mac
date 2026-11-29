@@ -39,6 +39,9 @@ struct DraftView: View {
                 errors
                 monthHeader
                 summary
+                TimerCard(model: model) { id in
+                    model.request = .entry(id)
+                }
                 entryList
             }
             .padding(20)
