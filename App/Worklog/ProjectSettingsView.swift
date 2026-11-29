@@ -87,6 +87,7 @@ struct ProjectSettingsView: View {
         if let key = selected {
             Form {
                 nameSection(key)
+                billingSection(key)
 
                 if let project = model.settings.project(withKey: key) {
                     members(of: project)
@@ -127,6 +128,41 @@ struct ProjectSettingsView: View {
             Text("Nombre")
         } footer: {
             Text("Pon el que quieras: solo cambia en la app.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func billingSection(_ key: String) -> some View {
+        let billing = model.settings.billingOrDefault
+        let general = billing.defaultRate.map { "General: \($0.formatted()) \(billing.currency)" }
+
+        return Section {
+            DecimalField(
+                "Tarifa por hora (\(billing.currency))",
+                prompt: general ?? "Sin tarifa",
+                value: Binding(
+                    get: { model.settings.billingOrDefault.rows[key]?.rate },
+                    set: { value in
+                        model.update { $0.updateBilling { $0.update(key) { $0.rate = value } } }
+                    }
+                )
+            )
+            TextField(
+                "Cliente",
+                text: Binding(
+                    get: { model.settings.billingOrDefault.client(of: key) },
+                    set: { value in
+                        model.update { $0.updateBilling { $0.update(key) { $0.client = value } } }
+                    }
+                ),
+                prompt: Text("Nombre y datos"),
+                axis: .vertical
+            )
+            .lineLimit(2 ... 6)
+        } header: {
+            Text("Informes y proformas")
+        } footer: {
+            Text("Si dejas la tarifa vacía se usa la general de «Facturación».")
                 .foregroundStyle(.secondary)
         }
     }

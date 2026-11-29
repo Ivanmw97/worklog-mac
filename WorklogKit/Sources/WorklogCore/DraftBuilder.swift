@@ -3,6 +3,8 @@ import Foundation
 public enum DraftBuilder {
     private static let burstSize = 3
     private static let burstWindow: TimeInterval = 120
+    // Con menos de un minuto no se ve en pantalla qué habría que corregir.
+    private static let minimumOverlap: TimeInterval = 60
 
     public static func draft(
         sessions: [WorkSession],
@@ -27,13 +29,16 @@ public enum DraftBuilder {
             .sorted(by: chronologically)
 
         var absorbed: [String: [Commit]] = [:]
-        let estimated = sessions.flatMap(\.blocks).flatMap { block in
-            estimatedEntries(
-                in: block,
-                excluding: claimed,
-                timed: timed.filter { $0.project == block.project },
-                absorbed: &absorbed
-            )
+        let estimated = sessions.flatMap { session in
+            session.blocks.enumerated().flatMap { index, block in
+                estimatedEntries(
+                    in: block,
+                    opensSession: index == 0,
+                    excluding: claimed,
+                    timed: timed.filter { $0.project == block.project },
+                    absorbed: &absorbed
+                )
+            }
         }
         for index in saved.indices {
             saved[index].commits += absorbed[saved[index].id] ?? []
@@ -50,6 +55,7 @@ public enum DraftBuilder {
 
     private static func estimatedEntries(
         in block: TimeBlock,
+        opensSession: Bool,
         excluding claimed: Set<String>,
         timed: [DraftEntry],
         absorbed: inout [String: [Commit]]
@@ -72,7 +78,8 @@ public enum DraftBuilder {
                 note: "",
                 commits: run,
                 commitKeys: run.map(\.fingerprint),
-                warnings: hasBurst(run) ? [.commitBurst] : []
+                // Solo cuando el inicio es una suposición; en mitad de una sesión ya está medido.
+                warnings: opensSession && runStart == block.start && startsWithBurst(run) ? [.commitBurst] : []
             ))
             run = []
         }
@@ -120,25 +127,25 @@ public enum DraftBuilder {
         )
     }
 
-    private static func hasBurst(_ commits: [Commit]) -> Bool {
+    private static func startsWithBurst(_ commits: [Commit]) -> Bool {
         guard commits.count >= burstSize else { return false }
-        return (burstSize - 1 ..< commits.count).contains { index in
-            commits[index].authorDate.timeIntervalSince(commits[index - burstSize + 1].authorDate) <= burstWindow
-        }
+        return commits[burstSize - 1].authorDate.timeIntervalSince(commits[0].authorDate) <= burstWindow
     }
 
     // El solape se avisa y no se recorta: las horas del usuario no se cambian por su cuenta.
     private static func markingOverlaps(_ sorted: [DraftEntry]) -> [DraftEntry] {
         var entries = sorted
-        var latest: Int?
 
-        for index in entries.indices where entries[index].duration > 0 {
-            if let previous = latest, entries[index].start < entries[previous].end {
-                entries[index].warnings.insert(.overlap)
-                entries[previous].warnings.insert(.overlap)
-            }
-            if latest.map({ entries[index].end > entries[$0].end }) ?? true {
-                latest = index
+        for first in entries.indices {
+            for second in entries.indices.dropFirst(first + 1) {
+                // Están ordenadas por inicio: ninguna posterior puede coincidir ya.
+                guard entries[second].start < entries[first].end else { break }
+                guard entries[first].sharedDuration(with: entries[second]) >= minimumOverlap else { continue }
+
+                entries[first].warnings.insert(.overlap)
+                entries[first].overlapping.append(entries[second].id)
+                entries[second].warnings.insert(.overlap)
+                entries[second].overlapping.append(entries[first].id)
             }
         }
         return entries

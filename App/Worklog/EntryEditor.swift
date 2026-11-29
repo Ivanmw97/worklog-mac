@@ -18,6 +18,7 @@ struct EntryEditor: View {
     @State private var note: String
     @State private var isNamingProject = false
     @State private var newProjectName = ""
+    @State private var newProjectRate = ""
 
     init(
         model: AppModel,
@@ -44,10 +45,7 @@ struct EntryEditor: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    ForEach(warnings, id: \.self) { warning in
-                        Label(warning, systemImage: "exclamationmark.circle")
-                            .foregroundStyle(.orange)
-                    }
+                    warnings
 
                     field("Proyecto") { projectPicker }
                     field("Tipo de trabajo") { activityPicker }
@@ -73,15 +71,16 @@ struct EntryEditor: View {
         }
         .alert("Proyecto nuevo", isPresented: $isNamingProject) {
             TextField("Nombre", text: $newProjectName)
+            TextField("Tarifa por hora (opcional)", text: $newProjectRate)
             Button("Crear") {
                 let name = newProjectName.trimmingCharacters(in: .whitespaces)
-                if !name.isEmpty, let key = model.createProject(named: name) {
+                if !name.isEmpty, let key = model.createProject(named: name, rate: DecimalInput.parse(newProjectRate)) {
                     project = key
                 }
             }
             Button("Cancelar", role: .cancel) {}
         } message: {
-            Text("No necesita repos: sirve para trabajo sin commits.")
+            Text("No necesita repos. La tarifa se puede poner o cambiar en Ajustes › Proyectos.")
         }
     }
 
@@ -120,6 +119,7 @@ struct EntryEditor: View {
 
             Button("Proyecto nuevo…", systemImage: "plus") {
                 newProjectName = ""
+                newProjectRate = ""
                 isNamingProject = true
             }
             .buttonStyle(.link)
@@ -272,15 +272,27 @@ struct EntryEditor: View {
         }
     }
 
-    private var warnings: [String] {
-        guard let entry else { return [] }
-        var texts: [String] = []
-        if entry.warnings.contains(.commitBurst) {
-            texts.append("Hay commits muy seguidos y puede que empezaras antes. Ajusta el inicio o dala por buena.")
+    @ViewBuilder
+    private var warnings: some View {
+        if let entry {
+            if entry.warnings.contains(.commitBurst) {
+                warning("La sesión empieza con 3 commits en menos de 2 minutos, así que quizá empezaste antes. Ajusta el inicio o dala por buena.")
+            }
+            ForEach(model.draft.entries.filter { entry.overlapping.contains($0.id) }) { other in
+                VStack(alignment: .leading, spacing: 4) {
+                    warning("Coincide \(entry.sharedDuration(with: other).hoursText) con \(model.name(of: other.project)) (\(other.start.timeText) – \(other.end.timeText)). Ese rato cuenta dos veces.")
+                    Button("Ver la otra entrada") {
+                        model.request = .entry(other.id)
+                    }
+                    .buttonStyle(.link)
+                }
+            }
         }
-        if entry.warnings.contains(.overlap) {
-            texts.append("Coincide en parte con otras horas, así que ese rato cuenta dos veces. Cambia el inicio o el fin.")
-        }
-        return texts
+    }
+
+    private func warning(_ message: String) -> some View {
+        Label(message, systemImage: "exclamationmark.circle")
+            .foregroundStyle(.orange)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -23,6 +23,8 @@ struct SettingsView: View {
                     .tabItem { Text("Proyectos") }
                 EmailSettingsView(model: model)
                     .tabItem { Text("Emails") }
+                BillingSettingsView(model: model)
+                    .tabItem { Text("Facturación") }
                 estimation
                     .tabItem { Text("Estimación") }
             }

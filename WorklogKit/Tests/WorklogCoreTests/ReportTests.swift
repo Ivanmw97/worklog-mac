@@ -1,0 +1,170 @@
+import Foundation
+import Testing
+@testable import WorklogCore
+
+private var utc: Calendar {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC")!
+    return calendar
+}
+
+private func date(_ minute: Int) -> Date {
+    Date(timeIntervalSince1970: TimeInterval(1_767_225_600 + minute * 60))
+}
+
+private func commit(_ minute: Int, subject: String = "feat: x") -> Commit {
+    Commit(
+        hash: "hash-\(minute)",
+        repository: "app",
+        authorEmail: "me@example.com",
+        authorDate: date(minute),
+        committerDate: date(minute),
+        subject: subject
+    )
+}
+
+private func entries(manual: [(start: Int, end: Int, activity: String)], commits: [Commit] = []) -> [DraftEntry] {
+    var book = EntryBook()
+    for hours in manual {
+        book.save(
+            nil,
+            project: "app",
+            start: date(hours.start),
+            end: date(hours.end),
+            activity: hours.activity,
+            note: ""
+        )
+    }
+    let sessions = SessionEstimator.sessions(from: commits, project: \.repository)
+    return DraftBuilder.draft(sessions: sessions, stored: book.entries).entries
+}
+
+private func query(
+    includesEstimates: Bool = false,
+    detail: ReportDetail = .entries,
+    rate: Decimal? = nil,
+    taxPercent: Decimal? = nil
+) -> ReportQuery {
+    ReportQuery(
+        project: "app",
+        firstDay: date(0),
+        lastDay: date(0),
+        includesEstimates: includesEstimates,
+        detail: detail,
+        rate: rate,
+        taxPercent: taxPercent
+    )
+}
+
+private func report(_ entries: [DraftEntry], _ query: ReportQuery) -> WorkReport {
+    WorkReport.make(from: entries, query: query, calendar: utc)
+}
+
+@Test func totalsAddUpTheRoundedLines() {
+    let hours = entries(manual: [(0, 20, ""), (60, 80, ""), (120, 140, "")])
+    let result = report(hours, query(rate: 10, taxPercent: 7))
+
+    #expect(result.minutes == 60)
+    #expect(result.subtotal == Decimal(string: "9.99"))
+    #expect(result.tax == Decimal(string: "0.70"))
+    #expect(result.total == Decimal(string: "10.69"))
+}
+
+@Test func withoutARateThereAreNoAmounts() {
+    let result = report(entries(manual: [(0, 60, "")]), query(taxPercent: 7))
+
+    #expect(result.subtotal == nil)
+    #expect(result.total == nil)
+    #expect(result.lines[0].amount == nil)
+}
+
+@Test func unreviewedEstimatesAreLeftOutUnlessAsked() {
+    let hours = entries(manual: [(0, 60, "")], commits: [commit(600)])
+
+    #expect(report(hours, query()).minutes == 60)
+    #expect(report(hours, query()).omittedEstimateMinutes == 30)
+    #expect(report(hours, query(includesEstimates: true)).minutes == 90)
+}
+
+@Test func onlyTheChosenDaysAndProjectCount() {
+    let hours = entries(manual: [(0, 60, ""), (24 * 60, 25 * 60, ""), (-120, -60, "")])
+
+    #expect(report(hours, query()).minutes == 60)
+}
+
+@Test func linesCanBeGroupedByActivity() {
+    let hours = entries(manual: [(0, 60, "Diseño"), (90, 120, "Diseño"), (150, 180, "Pruebas")])
+    let result = report(hours, query(detail: .activities, rate: 20))
+
+    #expect(result.lines.map(\.activity) == ["Diseño", "Pruebas"])
+    #expect(result.lines.map(\.minutes) == [90, 30])
+    #expect(result.subtotal == 40)
+}
+
+@Test func overlappingHoursAreCountedInTheReport() {
+    let result = report(entries(manual: [(0, 60, ""), (30, 90, "")]), query())
+
+    #expect(result.overlappingEntries == 2)
+}
+
+@Test func overlapsUnderAMinuteAreIgnored() {
+    var book = EntryBook()
+    book.save(nil, project: "app", start: date(0), end: date(60).addingTimeInterval(40), note: "")
+    book.save(nil, project: "app", start: date(60), end: date(90), note: "")
+
+    let result = DraftBuilder.draft(sessions: [], stored: book.entries)
+
+    #expect(result.entries.allSatisfy { $0.warnings.isEmpty && $0.overlapping.isEmpty })
+}
+
+@Test func everyOverlappingPairIsLinked() {
+    let hours = entries(manual: [(0, 180, ""), (10, 40, ""), (60, 90, "")])
+
+    #expect(hours.map(\.overlapping.count) == [2, 1, 1])
+}
+
+@Test func aBurstInTheMiddleOfASessionIsNotFlagged() {
+    let commits = [commit(0), commit(60), commit(61), commit(62)]
+
+    #expect(entries(manual: [], commits: commits)[0].warnings.isEmpty)
+}
+
+@Test func csvNeverStartsACellWithAFormula() {
+    let hours = entries(manual: [], commits: [commit(0, subject: "=1+1")])
+    var request = query(includesEstimates: true)
+    request.includesCommits = true
+
+    let csv = ReportCSV.text(
+        for: report(hours, request),
+        projectName: "app",
+        language: .spanish,
+        calendar: utc
+    )
+
+    #expect(csv.contains("\"'=1+1\""))
+    #expect(csv.contains("\"0,50\""))
+}
+
+@Test func ratesAcceptCommaOrPointButNotThousands() {
+    #expect(DecimalInput.parse("32,5") == Decimal(string: "32.5"))
+    #expect(DecimalInput.parse(" 40 ") == 40)
+    #expect(DecimalInput.parse("1.000") == nil)
+    #expect(DecimalInput.parse("12a") == nil)
+    #expect(DecimalInput.parse("-3") == nil)
+}
+
+@Test func theProjectRateWinsAndSettingsWithoutBillingStillLoad() throws {
+    var settings = WorkSettings(repositoryPaths: ["/a"])
+    let old = try JSONDecoder().decode(WorkSettings.self, from: JSONEncoder().encode(settings))
+    #expect(old.billing == nil)
+
+    settings.updateBilling {
+        $0.defaultRate = 30
+        $0.update("/a") { $0.rate = 45 }
+    }
+    #expect(settings.billingOrDefault.rate(of: "/a") == 45)
+    #expect(settings.billingOrDefault.rate(of: "/b") == 30)
+
+    settings.delete("/a")
+    #expect(settings.billing?.rows.isEmpty == true)
+}

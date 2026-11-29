@@ -38,6 +38,8 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     public var maximumGapMinutes: Int
     public var leadMinutes: Int
     public var hasCompletedSetup: Bool
+    // Opcional para poder leer ajustes guardados antes de que existiera.
+    public var billing: Billing?
 
     public init(repositoryPaths: [String] = [], emails: [String] = [], hasCompletedSetup: Bool = false) {
         projects = []
@@ -53,6 +55,14 @@ public struct WorkSettings: Codable, Sendable, Equatable {
             maximumGap: TimeInterval(maximumGapMinutes * 60),
             leadTime: TimeInterval(leadMinutes * 60)
         )
+    }
+
+    public var billingOrDefault: Billing { billing ?? Billing() }
+
+    public mutating func updateBilling(_ change: (inout Billing) -> Void) {
+        var updated = billingOrDefault
+        change(&updated)
+        billing = updated
     }
 
     public var includedPaths: [String] {
@@ -113,6 +123,9 @@ public struct WorkSettings: Codable, Sendable, Equatable {
         let owned = references(of: key)
         repositories.removeAll { owned.contains($0.path) }
         projects.removeAll { $0.key == key }
+        for reference in owned {
+            billing?.rows[reference] = nil
+        }
     }
 
     public mutating func add(paths: [String]) {
@@ -138,6 +151,9 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     }
 
     public mutating func removeProject(_ id: UUID) {
+        for project in projects where project.id == id {
+            billing?.rows[project.key] = nil
+        }
         projects.removeAll { $0.id == id }
         for index in repositories.indices where repositories[index].projectID == id {
             repositories[index].projectID = nil

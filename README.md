@@ -41,6 +41,16 @@ Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commi
 - Se pueden apuntar a un proyecto sin repos, creado desde el mismo formulario.
 - «Dar por buena» confirma una estimación sin cambiarla y quita el aviso de commits muy seguidos.
 
+## Informes y proformas
+
+- Se elige proyecto, fechas, idioma y detalle (cada entrada o por tipo de trabajo), con vista previa. Se guarda en PDF o CSV donde se quiera.
+- «Informe de horas» no lleva importes. «Proforma» aplica la tarifa y, si se escribe, un porcentaje de impuesto.
+- La proforma no es una factura y lo dice en cada página. No tiene numeración ni aplica reglas fiscales de ningún país: el idioma solo cambia textos y formatos.
+- Por defecto entran solo las horas revisadas, añadidas a mano o cronometradas, y no se muestran los mensajes de commit.
+- La tarifa es la del proyecto o, si no tiene, la general. Se guarda en los ajustes de la app y no en el repo, para no acabar en Git. Cambiarla no modifica los PDF ya guardados.
+- Cada línea se redondea al minuto y al céntimo; los totales suman esas líneas.
+- Las etiquetas están traducidas sin revisión de un hablante nativo.
+
 ## Cronómetro
 
 - Se elige proyecto (y, si se quiere, tipo y descripción) desde el menú o la ventana de horas. Al parar se guardan como una entrada editable.
@@ -71,4 +81,8 @@ Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commi
 - Una corrección queda ligada a sus commits por email, fecha de autor y asunto, así que sobrevive a un rebase que los conserve. Si cambia el asunto, el commit vuelve a aparecer como nuevo.
 - Los commits nuevos de un bloque ya corregido se estiman desde el último commit corregido.
 - Los solapes se marcan para revisar. Las horas guardadas nunca se recortan; solo las estimaciones ceden ante el cronómetro del mismo proyecto.
-- Se marca «Revisar» cuando hay 3 o más commits en 2 minutos.
+
+## Avisos «Revisar»
+
+- **Inicio dudoso:** una sesión empieza con 3 commits en 2 minutos o menos, así que el inicio sale solo del margen previo. «Dar por buena» o corregirla quita el aviso.
+- **Solape:** dos entradas comparten 1 minuto o más, del mismo proyecto o de distintos. El editor dice con cuál y cuánto. Se quita al corregir las horas o borrar una.

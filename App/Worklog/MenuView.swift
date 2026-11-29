@@ -175,6 +175,10 @@ struct MenuView: View {
                     action("Ver y revisar mis horas", "list.bullet.rectangle")
                 }
 
+                MenuRow(perform: openReport) {
+                    action("Crear informe o proforma…", "doc.richtext")
+                }
+
                 MenuRow(perform: { Task { await model.reload() } }) {
                     action("Buscar commits nuevos", "arrow.clockwise")
                     Text(readStatus)
@@ -206,6 +210,12 @@ struct MenuView: View {
         if model.isLoading { return "Leyendo…" }
         guard let date = model.lastReadAt else { return "" }
         return "Leído a las \(date.timeText)"
+    }
+
+    private func openReport() {
+        model.reportPreset = ReportPreset(project: nil, month: .now)
+        openWindow(id: ReportView.windowID)
+        NSApp.activate()
     }
 
     private func openSettings() {

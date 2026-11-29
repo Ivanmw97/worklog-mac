@@ -22,8 +22,14 @@ public struct DraftEntry: Sendable, Hashable, Identifiable {
     public let commitKeys: [String]
     public internal(set) var warnings: Set<Warning> = []
     public internal(set) var isTimed = false
+    /// Ids de las entradas con las que comparte tiempo.
+    public internal(set) var overlapping: [String] = []
 
     public var duration: TimeInterval { end.timeIntervalSince(start) }
+
+    public func sharedDuration(with other: DraftEntry) -> TimeInterval {
+        max(min(end, other.end).timeIntervalSince(max(start, other.start)), 0)
+    }
 }
 
 public struct Draft: Sendable, Equatable {

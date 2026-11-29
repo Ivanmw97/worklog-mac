@@ -28,6 +28,12 @@ struct WorklogApp: App {
         }
         .menuBarExtraStyle(.window)
 
+        Window("Informe y proforma", id: ReportView.windowID) {
+            ReportView(model: model)
+                .frame(minWidth: 820, minHeight: 560)
+        }
+        .defaultSize(width: 1040, height: 760)
+
         Window("Ajustes", id: SettingsView.windowID) {
             SettingsView(model: model)
                 .frame(minWidth: 560, minHeight: 420)

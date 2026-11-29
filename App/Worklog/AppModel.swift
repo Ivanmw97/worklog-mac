@@ -44,6 +44,7 @@ final class AppModel {
     // La barra de menús no refresca por sí sola el tiempo transcurrido.
     private(set) var clock = Date()
     var request: DraftRequest?
+    var reportPreset: ReportPreset?
 
     private var commits: [Commit] = []
     private var sessions: [WorkSession] = []
@@ -106,12 +107,9 @@ final class AppModel {
         )
     }
 
-    private static let commonActivities = [
-        "Desarrollo", "Investigación", "Diseño", "Reunión", "Documentación", "Pruebas",
-    ]
-
     var activities: [String] {
-        Self.commonActivities + book.usedActivities.subtracting(Self.commonActivities).sorted()
+        let common = ReportLanguage.commonActivities
+        return common + book.usedActivities.subtracting(common).sorted()
     }
 
     @discardableResult
@@ -193,9 +191,15 @@ final class AppModel {
     }
 
     /// Crea un proyecto sin repos, para trabajo que no deja commits.
-    func createProject(named name: String) -> String? {
+    func createProject(named name: String, rate: Decimal? = nil) -> String? {
         var key: String?
-        let saved = update { key = $0.addProject(named: name).key }
+        let saved = update { settings in
+            let project = settings.addProject(named: name)
+            if let rate {
+                settings.updateBilling { $0.update(project.key) { $0.rate = rate } }
+            }
+            key = project.key
+        }
         return saved ? key : nil
     }
 

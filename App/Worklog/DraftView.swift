@@ -127,6 +127,12 @@ struct DraftView: View {
         HStack(alignment: .bottom) {
             totals
             Spacer()
+            Button("Informe…", systemImage: "doc.richtext") {
+                model.reportPreset = ReportPreset(project: project, month: month)
+                openWindow(id: ReportView.windowID)
+            }
+            .controlSize(.large)
+            .help("Informe de horas o proforma en PDF, o CSV")
             Button("Añadir horas", systemImage: "plus") {
                 selection = .new
             }
