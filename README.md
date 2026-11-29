@@ -12,6 +12,7 @@ Sin sandbox y fuera de la Mac App Store.
 - `WorklogKit/Sources/WorklogCore`: modelos y lógica, solo con Foundation.
 - `WorklogKit/Sources/WorklogGit`: lectura de repos con el Git instalado.
 - `WorklogKit/Sources/worklog-cli`: herramienta de terminal para probar el paquete.
+- `App`: app de barra de menús en SwiftUI. Se abre con `App/Worklog.xcodeproj`.
 
 ## Uso
 

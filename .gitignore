@@ -4,3 +4,5 @@
 DerivedData/
 xcuserdata/
 test-output.txt
+build/
+build-output.txt
