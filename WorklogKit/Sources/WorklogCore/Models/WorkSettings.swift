@@ -164,6 +164,12 @@ public struct WorkSettings: Codable, Sendable, Equatable {
         repositories.filter { $0.projectID == project.id }
     }
 
+    /// Repo que se queda las horas apuntadas directamente a un proyecto que se elimina.
+    public func heir(of project: Project) -> String? {
+        let members = repositories(in: project)
+        return (members.first(where: \.isIncluded) ?? members.first)?.path
+    }
+
     /// Las horas guardan la ruta del repo, así que agrupar o desagrupar no las reescribe.
     public func key(for reference: String) -> String {
         guard let repository = repositories.first(where: { $0.path == reference }),

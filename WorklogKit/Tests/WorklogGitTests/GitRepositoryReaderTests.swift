@@ -111,3 +111,15 @@ private struct TemporaryRepository {
         try GitRepositoryReader().commits(at: missing)
     }
 }
+
+@Test func aFailingRepositoryDoesNotStopTheOthers() throws {
+    let repository = try TemporaryRepository()
+    defer { repository.remove() }
+    try repository.commit("a.txt", "one\n", message: "feat: base", date: "1767225600 +0000")
+
+    let missing = "/nonexistent-\(UUID().uuidString)"
+    let result = GitRepositoryReader().read([missing, repository.url.path])
+
+    #expect(result.commits.map(\.subject) == ["feat: base"])
+    #expect(result.errors.count == 1)
+}

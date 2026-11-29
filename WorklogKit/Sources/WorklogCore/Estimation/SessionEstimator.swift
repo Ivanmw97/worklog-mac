@@ -42,6 +42,18 @@ public enum SessionEstimator {
         return sessions
     }
 
+    /// Sesiones de los commits propios, sin copias y solo de los repos que están a la vista.
+    public static func sessions(from commits: [Commit], for settings: WorkSettings) -> [WorkSession] {
+        let included = Set(settings.includedPaths)
+        let mine = CommitSelection.authored(
+            by: settings.emails,
+            in: commits.filter { included.contains($0.repository) }
+        )
+        return sessions(from: CommitSelection.deduplicated(mine), settings: settings.estimation) {
+            settings.key(for: $0.repository)
+        }
+    }
+
     public static func totals(of sessions: [WorkSession]) -> [String: TimeInterval] {
         sessions.flatMap(\.blocks).reduce(into: [:]) { totals, block in
             totals[block.project, default: 0] += block.duration

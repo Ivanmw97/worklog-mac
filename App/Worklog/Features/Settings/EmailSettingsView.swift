@@ -1,4 +1,5 @@
 import SwiftUI
+import WorklogCore
 
 struct EmailSettingsView: View {
     let model: AppModel
