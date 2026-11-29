@@ -12,6 +12,7 @@ struct MenuView: View {
         VStack(alignment: .leading, spacing: 12) {
             if model.settings.hasCompletedSetup {
                 TimerCard(model: model) { open(.entry($0)) }
+                reportButton
                 summaryAndDetail
             } else {
                 Text("Falta elegir tus repos y tus emails.")
@@ -24,6 +25,15 @@ struct MenuView: View {
         }
         .padding(14)
         .frame(width: 340)
+    }
+
+    private var reportButton: some View {
+        Button(action: openReport) {
+            Label("Crear informe o proforma en PDF", systemImage: "doc.richtext")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
     }
 
     @ViewBuilder
@@ -173,10 +183,6 @@ struct MenuView: View {
 
                 MenuRow(perform: openDraft) {
                     action("Ver y revisar mis horas", "list.bullet.rectangle")
-                }
-
-                MenuRow(perform: openReport) {
-                    action("Crear informe o proforma…", "doc.richtext")
                 }
 
                 MenuRow(perform: { Task { await model.reload() } }) {
