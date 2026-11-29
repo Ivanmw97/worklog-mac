@@ -1,28 +1,77 @@
-# worklog-mac
+<div align="center">
 
-Nombre provisional. App de macOS que propone un borrador de horas a partir de commits locales.
+<img src="App/Worklog/Assets.xcassets/AppIcon.appiconset/icon_256x256@1x.png" width="128" alt="Icono de Worklog">
 
-## v1
+# Worklog
 
-Solo Mac y Git local: repos agrupados en proyectos, borrador editable y exportación a CSV.
-Sin sandbox y fuera de la Mac App Store.
+**Tus horas, propuestas a partir de tus commits. Tú las revisas.**
 
-## Estructura
+App nativa para macOS · *nombre provisional*
 
-- `WorklogKit/Sources/WorklogCore`: modelos y lógica, solo con Foundation.
-- `WorklogKit/Sources/WorklogGit`: lectura de repos con el Git instalado.
-- `WorklogKit/Sources/worklog-cli`: herramienta de terminal para probar el paquete.
-- `App`: app en SwiftUI, en el Dock y en la barra de menús. Se abre con `App/Worklog.xcodeproj`.
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white)
+![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0A84FF)
 
-En `WorklogCore`: `Models`, `Estimation`, `Reports` y `Persistence`.
+[Qué hace](#-qué-hace) · [Puesta en marcha](#-puesta-en-marcha) · [Arquitectura](#-arquitectura) · [Documentación](#-documentación)
 
-En `App/Worklog`:
+</div>
 
-- `App`: arranque y estado central (`AppModel`).
-- `Features`: una carpeta por funcionalidad (`Menu`, `Timer`, `Draft`, `Report` con su `PDF`, y `Settings`).
-- `Shared`: formatos y piezas que no pertenecen a una sola funcionalidad.
+---
 
-## Uso
+## ✨ Qué hace
+
+| | |
+|---|---|
+| 🔍 **Borrador automático** | Lee tus repos Git locales y estima en qué has trabajado y cuánto tiempo. |
+| ✏️ **Tú decides** | Cada estimación se puede revisar, corregir o borrar. |
+| ⏱️ **Cronómetro y horas a mano** | Para investigación, reuniones y trabajo que no deja commits. |
+| 📊 **De un vistazo** | La barra de menús muestra las horas de hoy y de la semana. |
+| 📁 **Proyectos** | Agrupa varios repos en un mismo proyecto. |
+| 📄 **Informes y proformas** | PDF en dos diseños, con color, logo y varios idiomas, o CSV. |
+
+> [!NOTE]
+> Las horas estimadas son un **borrador**. La proforma **no es una factura**.
+
+## 🔒 Tus datos se quedan en tu Mac
+
+- La app no tiene código de red ni dependencias externas, y no sube tu código.
+- Lee los repos con el Git instalado y no hace `fetch`.
+- Tus datos se guardan en `~/Library/Application Support/Worklog/`, fuera del repo:
+
+| Archivo | Contenido |
+|---|---|
+| `entries.json` | Horas guardadas y correcciones |
+| `settings.json` | Repos, proyectos, emails y datos de facturación |
+| `timer.json` | Cronómetro en marcha |
+
+> [!IMPORTANT]
+> Antes de usar repos del trabajo, comprueba que tu empresa lo permite.
+
+## 🚀 Puesta en marcha
+
+**Necesitas** macOS 14 o posterior, Xcode 16 o posterior y Git.
+
+```sh
+git clone https://github.com/Ivanmw97/worklog-mac.git
+cd worklog-mac
+open App/Worklog.xcodeproj
+```
+
+En Xcode, elige el esquema **Worklog** y pulsa <kbd>⌘</kbd> <kbd>R</kbd>. La primera vez, la app te pide tus repos y tus emails.
+
+<details>
+<summary><b>Compilar desde la terminal</b></summary>
+
+```sh
+xcodebuild -project App/Worklog.xcodeproj -scheme Worklog \
+  -destination 'platform=macOS' -derivedDataPath build build
+open build/Build/Products/Debug/Worklog.app
+```
+
+</details>
+
+<details>
+<summary><b>Pruebas y herramienta de terminal</b></summary>
 
 ```sh
 swift test --package-path WorklogKit
@@ -32,73 +81,49 @@ swift run --package-path WorklogKit worklog-cli --email tu@email.com ruta/al/rep
 Sin `--email` lista los autores de los repos y cuántos commits tiene cada uno.
 Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commits.
 
-## Repos y proyectos
+Las pruebas cubren el paquete `WorklogKit`; las pantallas de la app todavía no tienen pruebas propias.
 
-- Al elegir una carpeta se buscan los repos que tenga dentro, hasta 6 niveles. No se entra en un repo ya encontrado, en carpetas ocultas ni en dependencias (`node_modules`, `Pods`, `build`…).
-- Cada fila de la lista es un proyecto: un repo suelto o varios agrupados. Todas se pueden renombrar y quitar desde la lista («…» o clic derecho). Los nombres solo cambian en la app.
-- «Ocultar» conserva las horas y se deshace desde Ajustes. «Borrar con sus horas» olvida la fila y sus repos y descarta sus correcciones; las carpetas y Git no se tocan.
-- Varios repos pueden sumar en un mismo proyecto. Las horas guardadas conservan la ruta del repo, así que agrupar y desagrupar no las pierde.
-- Un repo excluido no se lee y sus horas guardadas se ocultan hasta volver a incluirlo.
-- Al eliminar un proyecto, las horas apuntadas directamente a él pasan a uno de sus repos.
-- Los ajustes se guardan en `~/Library/Application Support/Worklog/settings.json`.
+</details>
 
-## Horas sin commits
+## 🧱 Arquitectura
 
-- «Añadir horas» sirve para investigación, reuniones y cualquier trabajo que no deja commits.
-- Cada entrada admite un tipo de trabajo (de la lista o escrito a mano) y una descripción de varias líneas.
-- Se pueden apuntar a un proyecto sin repos, creado desde el mismo formulario.
-- «Dar por buena» confirma una estimación sin cambiarla y quita el aviso de commits muy seguidos.
+Las reglas viven en un paquete de Swift, separadas de la interfaz. La app usa un patrón MV con `@Observable`, y el generador de informes tiene su propio ViewModel.
 
-## Informes y proformas
+```mermaid
+graph TD
+    App["App · SwiftUI"] --> Git["WorklogGit · lectura de repos"]
+    App --> Core["WorklogCore · reglas y datos"]
+    CLI["worklog-cli"] --> Git
+    CLI --> Core
+    Git --> Core
+```
 
-- Primero se elige el proyecto; después, arriba se ajustan el tipo de documento y el periodo (este mes, el anterior u otras fechas). Debajo hay tres pestañas: «Contenido» (solo para ese documento), «Cliente e importes» (con un botón para guardar en el proyecto y otro para los predeterminados) y «Apariencia». Hay vista previa y se guarda en PDF o CSV donde se quiera.
-- Hay dos diseños de PDF, «Sencillo» y «Clásico». Cambian el aspecto, no las horas ni los importes, y se recuerda el último elegido. El CSV no cambia.
-- En «Apariencia» se elige el color (solo en el diseño Clásico), se muestran u ocultan el logo, la fecha de emisión, la tarifa y el importe de cada línea, y se añade una nota final. Los cambios se guardan al momento en el estilo general o, si se activa, en el propio del proyecto. El CSV no cambia.
-- «Informe de horas» no lleva importes. «Proforma» aplica la tarifa y, si se escribe, un porcentaje de impuesto.
-- La proforma no es una factura y lo dice en cada página. No tiene numeración ni aplica reglas fiscales de ningún país: el idioma solo cambia textos y formatos.
-- Por defecto entran solo las horas revisadas, añadidas a mano o cronometradas, y no se muestran los mensajes de commit.
-- La tarifa es la del proyecto o, si no tiene, la general. Se guarda en los ajustes de la app y no en el repo, para no acabar en Git. Cambiarla no modifica los PDF ya guardados.
-- Cada línea se redondea al minuto y al céntimo; los totales suman esas líneas.
-- Las etiquetas están traducidas sin revisión de un hablante nativo.
+```text
+App/Worklog/
+├── App/          Arranque y estado central (AppModel)
+├── Features/     Menu · Timer · Draft · Report (y PDF) · Settings
+└── Shared/       Formatos y piezas comunes
 
-## Menú de la barra
+WorklogKit/Sources/
+├── WorklogCore/  Models · Estimation · Reports · Persistence (solo Foundation)
+├── WorklogGit/   Lectura de Git
+└── worklog-cli/  Herramienta de terminal
+```
 
-- Arriba, el cronómetro; debajo, las horas de hoy y de la semana, por día y por proyecto.
-- Los avisos de estimaciones sin revisar y de entradas con avisos abren la más reciente.
-- Desde abajo se añaden horas, se abre el generador de PDF o la revisión de horas. Los iconos del pie vuelven a leer los commits, abren Ajustes y cierran la app.
+## 📚 Documentación
 
-## Cronómetro
+- **[Cómo funciona](docs/funcionamiento.md):** proyectos, horas a mano, cronómetro, menú e informes.
+- **[Estimación de horas](docs/estimacion.md):** sesiones, márgenes, qué se lee, correcciones y avisos.
 
-- Se elige proyecto (y, si se quiere, tipo y descripción) desde el menú o la ventana de horas. Al parar se guardan como una entrada editable.
-- Sigue contando aunque se cierre la app, porque se guarda la hora de inicio en `~/Library/Application Support/Worklog/timer.json`. Tampoco se detiene si el Mac se duerme: conviene revisar las horas si se quedó encendido.
-- Los commits del mismo proyecto hechos mientras corre quedan dentro de esas horas y la estimación no vuelve a contar ese rato. Si son de otro proyecto, se marca el solape.
-- Si se borran las horas cronometradas, la estimación de sus commits vuelve a aparecer.
-- Menos de un minuto no se guarda.
-- La lista muestra primero lo más reciente. Al parar desde la ventana, las horas quedan seleccionadas y marcadas como «Recién guardado».
+## 🗺️ Estado
 
-## Cómo se estiman las horas
+La primera versión es **solo para macOS**, con Git local. No usa sandbox y no está en la Mac App Store.
 
-- Dos commits separados por 120 minutos o menos forman parte de la misma sesión (`--gap`; en la app, en Ajustes).
-- A cada sesión se le suman 30 minutos antes del primer commit (`--lead`; en la app, en Ajustes).
-- Hay una sola línea de tiempo para todos los repos. El tiempo previo a un commit se asigna a su repo o proyecto.
-- Cada entrada del borrador (el tramo de un repo o proyecto dentro de una sesión) cuenta en el día en que empieza.
-- Las horas son estimadas: no incluyen trabajo sin commits y se quedan cortas si se hacen muchos commits seguidos al final.
+Posibles siguientes pasos:
 
-## Qué se lee
-
-- Ramas locales, ramas remotas ya descargadas y `HEAD`. No se hace `fetch`.
-- Se excluyen los merges y el stash.
-- Las copias de un commit (rebase, cherry-pick) cuentan una vez si conservan email, fecha de autor y asunto.
-- Un squash no se detecta: si la rama original sigue existiendo, se leen el squash y los originales.
-
-## Correcciones
-
-- Se guardan en `~/Library/Application Support/Worklog/entries.json`. La estimación no se guarda: se recalcula.
-- Una corrección queda ligada a sus commits por email, fecha de autor y asunto, así que sobrevive a un rebase que los conserve. Si cambia el asunto, el commit vuelve a aparecer como nuevo.
-- Los commits nuevos de un bloque ya corregido se estiman desde el último commit corregido.
-- Los solapes se marcan para revisar. Las horas guardadas nunca se recortan; solo las estimaciones ceden ante el cronómetro del mismo proyecto.
-
-## Avisos «Revisar»
-
-- **Inicio dudoso:** una sesión empieza con 3 commits en 2 minutos o menos, así que el inicio sale solo del margen previo. «Dar por buena» o corregirla quita el aviso.
-- **Solape:** dos entradas comparten 1 minuto o más, del mismo proyecto o de distintos. El editor dice con cuál y cuánto. Se quita al corregir las horas o borrar una.
+- [ ] Abrir al iniciar sesión
+- [ ] Aviso si el cronómetro sigue contando tras dormir el Mac
+- [ ] Diseño de PDF «Resumen»
+- [ ] Calendario como segunda fuente de horas
+- [ ] App para iPhone sincronizada con iCloud
+- [ ] Android y Windows
