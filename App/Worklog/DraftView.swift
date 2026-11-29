@@ -14,33 +14,43 @@ struct DraftView: View {
     @State private var chosenMonth: Date?
     @State private var project: String?
     @State private var selection: EditorSelection?
-    @State private var isShowingSources = false
+
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        if model.settings.hasCompletedSetup {
+            browser
+        } else {
+            SetupView(model: model)
+        }
+    }
+
+    private var browser: some View {
         NavigationSplitView {
             ProjectsSidebar(
                 model: model,
                 entries: monthEntries,
                 project: $project,
-                showSources: { isShowingSources = true }
+                showSettings: { openWindow(id: SettingsView.windowID) }
             )
-            .navigationSplitViewColumnWidth(min: 200, ideal: 230)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 230, max: 340)
         } detail: {
-            HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 16) {
-                    errors
-                    monthHeader
-                    summary
-                    entryList
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-
-                if selection != nil {
-                    Divider()
-                    editor
-                        .frame(width: 320)
-                }
+            VStack(alignment: .leading, spacing: 16) {
+                errors
+                monthHeader
+                summary
+                entryList
+            }
+            .padding(20)
+            // En ventanas anchas las filas no se estiran hasta ser difíciles de leer.
+            .frame(maxWidth: 860, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity)
+            .inspector(isPresented: Binding(
+                get: { selection != nil },
+                set: { if !$0 { selection = nil } }
+            )) {
+                editor
+                    .inspectorColumnWidth(min: 250, ideal: 310, max: 420)
             }
             .toolbar {
                 Button("Actualizar", systemImage: "arrow.clockwise") {
@@ -49,16 +59,27 @@ struct DraftView: View {
                 .disabled(model.isLoading)
             }
         }
-        .sheet(isPresented: $isShowingSources) {
-            VStack(spacing: 0) {
-                SidebarView(model: model)
-                Divider()
-                Button("Listo") { isShowingSources = false }
-                    .keyboardShortcut(.defaultAction)
-                    .padding()
-            }
-            .frame(width: 440, height: 460)
+        .onChange(of: model.settings.keys) {
+            project = nil
+            selection = nil
         }
+        .onChange(of: Set(model.draft.entries.map(\.project))) { _, withHours in
+            // Una fila que solo existía por sus horas desaparece al borrarlas.
+            if let project, !withHours.contains(project), !model.settings.keys.contains(project) {
+                self.project = nil
+            }
+        }
+        .onChange(of: model.requestedEntryID, initial: true) {
+            openRequestedEntry()
+        }
+    }
+
+    private func openRequestedEntry() {
+        guard let id = model.requestedEntryID,
+              let entry = model.draft.entries.first(where: { $0.id == id })
+        else { return }
+        model.requestedEntryID = nil
+        show(id, startingAt: entry.start)
     }
 
     @ViewBuilder
@@ -105,8 +126,8 @@ struct DraftView: View {
                 if model.isLoading && model.draft.entries.isEmpty {
                     ProgressView("Leyendo repos…")
                 } else if visibleEntries.isEmpty {
-                    Text(model.repositories.isEmpty
-                        ? "Para empezar, añade tus repos y marca tus emails en «Repos y emails»."
+                    Text(model.settings.keys.isEmpty || model.settings.emails.isEmpty
+                        ? "Para ver horas, añade tus repos y marca tus emails en «Ajustes»."
                         : "No hay horas en este mes.")
                         .foregroundStyle(.secondary)
                 }
@@ -130,7 +151,7 @@ struct DraftView: View {
                 Button("Añadir horas a mano", systemImage: "plus") {
                     selection = .new
                 }
-                .disabled(!model.canEdit || model.repositories.isEmpty)
+                .disabled(!model.canEdit || model.settings.keys.isEmpty)
                 .padding(.top, 8)
 
                 if !hiddenEntries.isEmpty {

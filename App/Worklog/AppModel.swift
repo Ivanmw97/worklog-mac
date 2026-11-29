@@ -18,14 +18,14 @@ private struct ReadResult: Sendable {
 @MainActor
 @Observable
 final class AppModel {
-    private(set) var repositories: [String]
-    private(set) var selectedEmails: Set<String>
+    private(set) var settings: WorkSettings
     private(set) var draft = Draft()
     private(set) var loadingError: String?
     private(set) var savingError: String?
     private(set) var authors: [Author] = []
     private(set) var errors: [String] = []
     private(set) var isLoading = false
+    var requestedEntryID: String?
 
     private var commits: [Commit] = []
     private var sessions: [WorkSession] = []
@@ -33,24 +33,47 @@ final class AppModel {
     private let store = EntryStore(
         url: URL.applicationSupportDirectory.appending(path: "Worklog/entries.json")
     )
+    private let settingsStore = SettingsStore(
+        url: URL.applicationSupportDirectory.appending(path: "Worklog/settings.json")
+    )
     private var latestLoad = 0
 
-    private static let repositoriesKey = "repositories"
-    private static let emailsKey = "emails"
-
-    // Si no se pudo leer el archivo, guardar encima destruiría las correcciones.
+    // Si no se pudo leer un archivo, guardar encima destruiría lo que contiene.
     var canEdit: Bool { loadingError == nil }
 
     init() {
-        repositories = UserDefaults.standard.stringArray(forKey: Self.repositoriesKey) ?? []
-        selectedEmails = Set(UserDefaults.standard.stringArray(forKey: Self.emailsKey) ?? [])
+        var failures: [String] = []
+
+        do {
+            if let saved = try settingsStore.load() {
+                settings = saved
+            } else {
+                settings = Self.settingsFromDefaults()
+            }
+        } catch {
+            settings = WorkSettings(hasCompletedSetup: true)
+            failures.append("No se pudieron leer tus ajustes en \(settingsStore.url.path): \(error.localizedDescription)")
+        }
+
         do {
             book = try store.load()
         } catch {
-            loadingError = "No se pudieron leer tus horas guardadas en \(store.url.path): \(error.localizedDescription)"
+            failures.append("No se pudieron leer tus horas guardadas en \(store.url.path): \(error.localizedDescription)")
         }
+
+        loadingError = failures.isEmpty ? nil : failures.joined(separator: "\n")
         rebuildDraft()
         Task { await reload() }
+    }
+
+    // La primera versión guardaba los repos y emails en UserDefaults.
+    private static func settingsFromDefaults() -> WorkSettings {
+        let paths = UserDefaults.standard.stringArray(forKey: "repositories") ?? []
+        return WorkSettings(
+            repositoryPaths: paths,
+            emails: UserDefaults.standard.stringArray(forKey: "emails") ?? [],
+            hasCompletedSetup: !paths.isEmpty
+        )
     }
 
     @discardableResult
@@ -92,35 +115,50 @@ final class AppModel {
     }
 
     private func rebuildDraft() {
-        draft = DraftBuilder.draft(sessions: sessions, stored: book.entries)
+        draft = DraftBuilder.draft(sessions: sessions, stored: book.entries, settings: settings)
     }
 
-    func add(_ urls: [URL]) {
-        for path in urls.map(\.standardizedFileURL.path) where !repositories.contains(path) {
-            repositories.append(path)
+    @discardableResult
+    func update(_ apply: (inout WorkSettings) -> Void) -> Bool {
+        guard canEdit else { return false }
+        var updated = settings
+        apply(&updated)
+        guard updated != settings else { return true }
+        do {
+            try settingsStore.save(updated)
+        } catch {
+            savingError = "No se pudo guardar: \(error.localizedDescription)"
+            return false
         }
-        saveRepositories()
-    }
-
-    func remove(_ path: String) {
-        repositories.removeAll { $0 == path }
-        saveRepositories()
-    }
-
-    func setEmail(_ email: String, selected: Bool) {
-        if selected {
-            selectedEmails.insert(email)
-        } else {
-            selectedEmails.remove(email)
-        }
-        UserDefaults.standard.set(selectedEmails.sorted(), forKey: Self.emailsKey)
+        let needsReading = updated.includedPaths != settings.includedPaths
+        settings = updated
+        savingError = nil
         estimate()
+        if needsReading {
+            Task { await reload() }
+        }
+        return true
+    }
+
+    func removeProject(_ project: Project) {
+        let members = settings.repositories(in: project)
+        // Las horas apuntadas al proyecto pasan a uno de sus repos para no quedar sueltas.
+        if let heir = members.first(where: \.isIncluded) ?? members.first {
+            guard change({ $0.reassign(from: project.key, to: heir.path) }) else { return }
+        }
+        update { $0.removeProject(project.id) }
+    }
+
+    func delete(_ key: String) {
+        let references = settings.references(of: key)
+        guard change({ $0.discard(references: references) }) else { return }
+        update { $0.delete(key) }
     }
 
     func reload() async {
         latestLoad += 1
         let load = latestLoad
-        let paths = repositories
+        let paths = settings.includedPaths
         isLoading = true
 
         let result = await Task.detached { Self.read(paths) }.value
@@ -137,21 +175,19 @@ final class AppModel {
         isLoading = false
     }
 
-    func name(of path: String) -> String {
-        let url = URL(fileURLWithPath: path)
-        let name = url.lastPathComponent
-        let isRepeated = repositories.filter { URL(fileURLWithPath: $0).lastPathComponent == name }.count > 1
-        return isRepeated ? "\(url.deletingLastPathComponent().lastPathComponent)/\(name)" : name
-    }
-
-    private func saveRepositories() {
-        UserDefaults.standard.set(repositories, forKey: Self.repositoriesKey)
-        Task { await reload() }
+    func name(of key: String) -> String {
+        settings.name(of: key)
     }
 
     private func estimate() {
-        let mine = CommitSelection.authored(by: Array(selectedEmails), in: commits)
-        sessions = SessionEstimator.sessions(from: CommitSelection.deduplicated(mine), project: \.repository)
+        let current = settings
+        // Los repos recién excluidos siguen en memoria hasta que termina la siguiente lectura.
+        let included = Set(current.includedPaths)
+        let mine = CommitSelection.authored(by: current.emails, in: commits.filter { included.contains($0.repository) })
+        sessions = SessionEstimator.sessions(
+            from: CommitSelection.deduplicated(mine),
+            settings: current.estimation
+        ) { current.key(for: $0.repository) }
         rebuildDraft()
     }
 

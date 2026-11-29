@@ -5,60 +5,126 @@ struct ProjectsSidebar: View {
     let model: AppModel
     let entries: [DraftEntry]
     @Binding var project: String?
-    let showSources: () -> Void
+    let showSettings: () -> Void
+
+    @State private var hovered: String?
+    @State private var renamed: String?
+    @State private var newName = ""
+    @State private var removed: String?
 
     var body: some View {
         List {
             Section("Proyectos") {
-                row(path: nil, name: "Todos", duration: entries.totalDuration)
+                row(key: nil, name: "Todos", duration: entries.totalDuration)
 
-                ForEach(paths, id: \.self) { path in
+                ForEach(keys, id: \.self) { key in
                     row(
-                        path: path,
-                        name: model.name(of: path),
-                        duration: entries.filter { $0.project == path }.totalDuration
+                        key: key,
+                        name: model.name(of: key),
+                        duration: entries.filter { $0.project == key }.totalDuration
                     )
+                    .contextMenu { actions(for: key) }
                 }
             }
         }
         .safeAreaInset(edge: .bottom) {
-            Button("Repos y emails", systemImage: "gearshape", action: showSources)
+            Button("Ajustes", systemImage: "gearshape", action: showSettings)
                 .buttonStyle(.borderless)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
         }
+        .alert("Cambiar nombre", isPresented: Binding(
+            get: { renamed != nil },
+            set: { if !$0 { renamed = nil } }
+        ), presenting: renamed) { key in
+            TextField("Nombre", text: $newName)
+            Button("Guardar") {
+                let name = newName.trimmingCharacters(in: .whitespaces)
+                model.update { $0.rename(key, to: name) }
+            }
+            Button("Cancelar", role: .cancel) {}
+        } message: { _ in
+            Text("Solo cambia en la app.")
+        }
+        .removalDialog(of: $removed, in: model)
     }
 
     // Las horas guardadas de un repo que ya se quitó siguen teniendo su fila.
-    private var paths: [String] {
-        let removed = Set(entries.map(\.project)).subtracting(model.repositories)
-        return model.repositories + removed.sorted()
+    private var keys: [String] {
+        let current = model.settings.keys
+        let orphans = Set(entries.map(\.project)).subtracting(current)
+        return current + orphans.sorted()
     }
 
-    private func row(path: String?, name: String, duration: TimeInterval) -> some View {
-        Button {
-            project = path
-        } label: {
-            HStack {
-                if let path {
-                    Circle()
-                        .fill(model.color(of: path))
-                        .frame(width: 8, height: 8)
+    @ViewBuilder
+    private func actions(for key: String) -> some View {
+        Group {
+            if model.settings.project(withKey: key) != nil || model.settings.repository(at: key) != nil {
+                Button("Cambiar nombre…", systemImage: "pencil") {
+                    newName = model.name(of: key)
+                    renamed = key
                 }
-                Text(name)
-                    .lineLimit(1)
-                Spacer()
-                Text(duration.hoursText)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
             }
-            .fontWeight(project == path ? .semibold : .regular)
-            .contentShape(Rectangle())
+            Button("Quitar…", systemImage: "trash", role: .destructive) {
+                removed = key
+            }
         }
-        .buttonStyle(.plain)
+        .disabled(!model.canEdit)
+    }
+
+    private func row(key: String?, name: String, duration: TimeInterval) -> some View {
+        HStack(spacing: 4) {
+            Button {
+                project = key
+            } label: {
+                HStack {
+                    if let key {
+                        Circle()
+                            .fill(model.color(of: key))
+                            .frame(width: 8, height: 8)
+                    }
+                    Text(name)
+                        .lineLimit(1)
+                        .help(name)
+                    Spacer(minLength: 6)
+                    Text(duration.hoursText)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .fontWeight(project == key ? .semibold : .regular)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if let key {
+                // Siempre ocupa su hueco para que las horas no se muevan al pasar el ratón.
+                Menu {
+                    actions(for: key)
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .frame(width: 20)
+                .opacity(hovered == key || project == key ? 1 : 0)
+                .accessibilityLabel("Acciones de \(name)")
+            } else {
+                Color.clear.frame(width: 20, height: 1)
+            }
+        }
+        .onHover { inside in
+            if inside {
+                hovered = key
+            } else if hovered == key {
+                hovered = nil
+            }
+        }
         .listRowBackground(
             RoundedRectangle(cornerRadius: 6)
-                .fill(project == path ? Color.accentColor.opacity(0.18) : .clear)
+                .fill(project == key ? Color.accentColor.opacity(0.18) : .clear)
         )
     }
 }

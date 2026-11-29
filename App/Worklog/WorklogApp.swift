@@ -12,8 +12,14 @@ struct WorklogApp: App {
 
         Window("Borrador de horas", id: DraftView.windowID) {
             DraftView(model: model)
-                .frame(minWidth: 900, minHeight: 520)
+                .frame(minWidth: 680, minHeight: 460)
         }
         .defaultSize(width: 1100, height: 700)
+
+        Window("Ajustes", id: SettingsView.windowID) {
+            SettingsView(model: model)
+                .frame(minWidth: 560, minHeight: 420)
+        }
+        .defaultSize(width: 760, height: 560)
     }
 }

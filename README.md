@@ -24,12 +24,22 @@ swift run --package-path WorklogKit worklog-cli --email tu@email.com ruta/al/rep
 Sin `--email` lista los autores de los repos y cuántos commits tiene cada uno.
 Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commits.
 
+## Repos y proyectos
+
+- Al elegir una carpeta se buscan los repos que tenga dentro, hasta 6 niveles. No se entra en un repo ya encontrado, en carpetas ocultas ni en dependencias (`node_modules`, `Pods`, `build`…).
+- Cada fila de la lista es un proyecto: un repo suelto o varios agrupados. Todas se pueden renombrar y quitar desde la lista («…» o clic derecho). Los nombres solo cambian en la app.
+- «Ocultar» conserva las horas y se deshace desde Ajustes. «Borrar con sus horas» olvida la fila y sus repos y descarta sus correcciones; las carpetas y Git no se tocan.
+- Varios repos pueden sumar en un mismo proyecto. Las horas guardadas conservan la ruta del repo, así que agrupar y desagrupar no las pierde.
+- Un repo excluido no se lee y sus horas guardadas se ocultan hasta volver a incluirlo.
+- Al eliminar un proyecto, las horas apuntadas directamente a él pasan a uno de sus repos.
+- Los ajustes se guardan en `~/Library/Application Support/Worklog/settings.json`.
+
 ## Cómo se estiman las horas
 
-- Dos commits separados por 120 minutos o menos forman parte de la misma sesión (`--gap`).
-- A cada sesión se le suman 30 minutos antes del primer commit (`--lead`).
-- Hay una sola línea de tiempo para todos los repos. El tiempo previo a un commit se asigna a su repo.
-- Cada entrada del borrador (el tramo de un repo dentro de una sesión) cuenta en el día en que empieza.
+- Dos commits separados por 120 minutos o menos forman parte de la misma sesión (`--gap`; en la app, en Ajustes).
+- A cada sesión se le suman 30 minutos antes del primer commit (`--lead`; en la app, en Ajustes).
+- Hay una sola línea de tiempo para todos los repos. El tiempo previo a un commit se asigna a su repo o proyecto.
+- Cada entrada del borrador (el tramo de un repo o proyecto dentro de una sesión) cuenta en el día en que empieza.
 - Las horas son estimadas: no incluyen trabajo sin commits y se quedan cortas si se hacen muchos commits seguidos al final.
 
 ## Qué se lee

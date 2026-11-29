@@ -23,7 +23,7 @@ struct EntryEditor: View {
         self.entry = entry
         self.onSaved = onSaved
         self.onClose = onClose
-        _project = State(initialValue: entry?.project ?? model.repositories.first ?? "")
+        _project = State(initialValue: entry?.project ?? model.settings.keys.first ?? "")
         _start = State(initialValue: entry?.start ?? defaultStart)
         _end = State(initialValue: entry?.end ?? defaultStart.addingTimeInterval(3600))
         _note = State(initialValue: entry?.note ?? "")
@@ -48,8 +48,8 @@ struct EntryEditor: View {
                 }
 
                 Picker("Proyecto", selection: $project) {
-                    ForEach(projects, id: \.self) { path in
-                        Text(model.name(of: path)).tag(path)
+                    ForEach(projects, id: \.self) { key in
+                        Text(model.name(of: key)).tag(key)
                     }
                 }
                 DatePicker("Inicio", selection: $start)
@@ -109,7 +109,8 @@ struct EntryEditor: View {
     }
 
     private var projects: [String] {
-        model.repositories.contains(project) ? model.repositories : model.repositories + [project]
+        let keys = model.settings.keys
+        return keys.contains(project) ? keys : keys + [project]
     }
 
     private var hasChanges: Bool {

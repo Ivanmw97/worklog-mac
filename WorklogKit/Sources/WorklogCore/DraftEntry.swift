@@ -13,6 +13,7 @@ public struct DraftEntry: Sendable, Hashable, Identifiable {
     public let storedID: UUID?
     public let origin: Origin
     public let project: String
+    public let reference: String
     public let start: Date
     public let end: Date
     public let note: String

@@ -28,8 +28,8 @@ extension Sequence where Element == DraftEntry {
 extension AppModel {
     private static let palette: [Color] = [.blue, .orange, .purple, .teal, .pink, .brown]
 
-    func color(of path: String) -> Color {
-        guard let index = repositories.firstIndex(of: path) else { return .gray }
+    func color(of key: String) -> Color {
+        guard let index = settings.keys.firstIndex(of: key) else { return .gray }
         return Self.palette[index % Self.palette.count]
     }
 }

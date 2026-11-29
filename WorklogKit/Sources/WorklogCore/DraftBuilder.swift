@@ -4,15 +4,23 @@ public enum DraftBuilder {
     private static let burstSize = 3
     private static let burstWindow: TimeInterval = 120
 
-    public static func draft(sessions: [WorkSession], stored: [StoredEntry]) -> Draft {
-        let active = stored.filter { $0.discardedAt == nil }
+    public static func draft(
+        sessions: [WorkSession],
+        stored: [StoredEntry],
+        settings: WorkSettings = WorkSettings()
+    ) -> Draft {
+        // Las horas de lo excluido u oculto no se ven, pero siguen guardadas.
+        let excluded = settings.excludedReferences
+        let active = stored.filter { $0.discardedAt == nil && !excluded.contains($0.project) }
         let claimed = Set(active.flatMap(\.commitKeys))
         let commitsByKey = Dictionary(
             sessions.flatMap(\.blocks).flatMap(\.commits).map { ($0.fingerprint, $0) },
             uniquingKeysWith: { first, _ in first }
         )
 
-        let saved = active.map { entry(from: $0, commitsByKey: commitsByKey) }
+        let saved = active.map {
+            entry(from: $0, project: settings.key(for: $0.project), commitsByKey: commitsByKey)
+        }
         let estimated = sessions.flatMap(\.blocks).flatMap { estimatedEntries(in: $0, excluding: claimed) }
 
         let hiddenIDs = Set(active.filter(\.isHidden).map(\.id))
@@ -36,6 +44,7 @@ public enum DraftBuilder {
                 storedID: nil,
                 origin: .estimated,
                 project: block.project,
+                reference: first.repository,
                 start: runStart,
                 end: last.authorDate,
                 note: "",
@@ -59,12 +68,17 @@ public enum DraftBuilder {
         return entries
     }
 
-    private static func entry(from stored: StoredEntry, commitsByKey: [String: Commit]) -> DraftEntry {
+    private static func entry(
+        from stored: StoredEntry,
+        project: String,
+        commitsByKey: [String: Commit]
+    ) -> DraftEntry {
         DraftEntry(
             id: stored.id.uuidString,
             storedID: stored.id,
             origin: stored.commitKeys.isEmpty ? .manual : .edited,
-            project: stored.project,
+            project: project,
+            reference: stored.project,
             start: stored.start,
             end: stored.end,
             note: stored.note,

@@ -128,5 +128,5 @@ private func draft(_ commits: [Commit], _ book: EntryBook = EntryBook()) -> Draf
     #expect(try store.load() == book)
 
     try Data(#"{"version": 99, "entries": []}"#.utf8).write(to: store.url)
-    #expect(throws: EntryStore.StoreError.unsupportedVersion(99)) { try store.load() }
+    #expect(throws: StoreError.unsupportedVersion(99)) { try store.load() }
 }

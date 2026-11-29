@@ -16,8 +16,9 @@ struct EntryCard: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Text("\(model.name(of: entry.project)) · \(entry.start.timeText) – \(entry.end.timeText)")
+                        Text(model.name(of: entry.project))
                             .fontWeight(.semibold)
+                            .lineLimit(1)
                         if !entry.warnings.isEmpty {
                             badge("Revisar", color: .orange)
                         }
@@ -25,7 +26,7 @@ struct EntryCard: View {
                             badge(entry.origin == .manual ? "A mano" : "Corregida", color: .blue)
                         }
                     }
-                    Text(detail)
+                    Text("\(entry.start.timeText) – \(entry.end.timeText) · \(detail)")
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -34,6 +35,7 @@ struct EntryCard: View {
 
                 Text(entry.duration.hoursText)
                     .monospacedDigit()
+                    .fixedSize()
             }
             .padding(12)
             .frame(maxWidth: .infinity)
@@ -59,6 +61,7 @@ struct EntryCard: View {
     private func badge(_ text: String, color: Color) -> some View {
         Text(text)
             .font(.caption.weight(.semibold))
+            .fixedSize()
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(color.opacity(0.18), in: RoundedRectangle(cornerRadius: 5))

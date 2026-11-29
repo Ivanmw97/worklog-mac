@@ -17,9 +17,11 @@ public struct EntryBook: Sendable, Equatable {
         note: String,
         now: Date = Date()
     ) -> UUID {
-        upsert(StoredEntry(
+        // Si no cambia de fila se conserva la referencia, para que desagrupar la devuelva a su repo.
+        let reference = original.flatMap { $0.project == project ? $0.reference : nil } ?? project
+        return upsert(StoredEntry(
             id: original?.storedID ?? UUID(),
-            project: project,
+            project: reference,
             start: start,
             end: end,
             note: note,
@@ -33,7 +35,7 @@ public struct EntryBook: Sendable, Equatable {
     public mutating func hide(_ entry: DraftEntry, now: Date = Date()) {
         upsert(StoredEntry(
             id: entry.storedID ?? UUID(),
-            project: entry.project,
+            project: entry.reference,
             start: entry.start,
             end: entry.end,
             note: entry.note,
@@ -42,6 +44,19 @@ public struct EntryBook: Sendable, Equatable {
             isUntouched: entry.origin == .estimated,
             modifiedAt: now
         ))
+    }
+
+    public mutating func reassign(from reference: String, to newReference: String, now: Date = Date()) {
+        for index in entries.indices where entries[index].project == reference {
+            entries[index].project = newReference
+            entries[index].modifiedAt = now
+        }
+    }
+
+    public mutating func discard(references: Set<String>, now: Date = Date()) {
+        for entry in entries where references.contains(entry.project) && entry.discardedAt == nil {
+            revertToEstimate(entry.id, now: now)
+        }
     }
 
     public mutating func restore(_ id: UUID, now: Date = Date()) {
