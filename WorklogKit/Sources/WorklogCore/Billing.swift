@@ -18,10 +18,17 @@ public struct Billing: Codable, Sendable, Equatable {
     public var taxPercent: Decimal?
     public var issuer = ""
     public var logoPath: String?
+    // Opcional y como texto: así se leen los ajustes anteriores y los de un diseño que no exista aquí.
+    public var templateID: String?
     /// Por clave de fila, para que un repo suelto también pueda tener tarifa.
     public var rows: [String: RowBilling] = [:]
 
     public init() {}
+
+    public var template: ReportTemplate {
+        get { templateID.flatMap { ReportTemplate(rawValue: $0) } ?? .simple }
+        set { templateID = newValue.rawValue }
+    }
 
     public func rate(of key: String) -> Decimal? {
         rows[key]?.rate ?? defaultRate

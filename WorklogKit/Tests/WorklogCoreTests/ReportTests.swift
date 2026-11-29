@@ -168,3 +168,15 @@ private func report(_ entries: [DraftEntry], _ query: ReportQuery) -> WorkReport
     settings.delete("/a")
     #expect(settings.billing?.rows.isEmpty == true)
 }
+
+@Test func theChosenTemplateIsRememberedAndAnUnknownOneFallsBack() throws {
+    var billing = Billing()
+    #expect(billing.template == .simple)
+
+    billing.template = .classic
+    let saved = try JSONDecoder().decode(Billing.self, from: JSONEncoder().encode(billing))
+    #expect(saved.template == .classic)
+
+    billing.templateID = "otro"
+    #expect(billing.template == .simple)
+}

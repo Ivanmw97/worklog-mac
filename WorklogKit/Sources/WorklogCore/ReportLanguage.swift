@@ -19,6 +19,9 @@ public struct ReportStrings: Sendable {
     public let total: String
     public let totalHours: String
     public let work: String
+    public let badge: String
+    public let to: String
+    public let workDone: String
     // En el mismo orden que `ReportLanguage.commonActivities`.
     let activities: [String]
 }
@@ -77,6 +80,9 @@ public enum ReportLanguage: String, Codable, Sendable, CaseIterable {
                 total: "Total",
                 totalHours: "Total de horas",
                 work: "Trabajo",
+                badge: "No es una factura",
+                to: "Para",
+                workDone: "Trabajo realizado",
                 activities: ["Desarrollo", "Investigación", "Diseño", "Reunión", "Documentación", "Pruebas"]
             )
         case .english:
@@ -99,6 +105,9 @@ public enum ReportLanguage: String, Codable, Sendable, CaseIterable {
                 total: "Total",
                 totalHours: "Total hours",
                 work: "Work",
+                badge: "Not an invoice",
+                to: "To",
+                workDone: "Work done",
                 activities: ["Development", "Research", "Design", "Meeting", "Documentation", "Testing"]
             )
         case .french:
@@ -121,6 +130,9 @@ public enum ReportLanguage: String, Codable, Sendable, CaseIterable {
                 total: "Total",
                 totalHours: "Total des heures",
                 work: "Travail",
+                badge: "Pas une facture",
+                to: "À",
+                workDone: "Travail réalisé",
                 activities: ["Développement", "Recherche", "Design", "Réunion", "Documentation", "Tests"]
             )
         case .portuguese:
@@ -143,6 +155,9 @@ public enum ReportLanguage: String, Codable, Sendable, CaseIterable {
                 total: "Total",
                 totalHours: "Total de horas",
                 work: "Trabalho",
+                badge: "Não é uma fatura",
+                to: "Para",
+                workDone: "Trabalho realizado",
                 activities: ["Desenvolvimento", "Investigação", "Design", "Reunião", "Documentação", "Testes"]
             )
         case .italian:
@@ -165,6 +180,9 @@ public enum ReportLanguage: String, Codable, Sendable, CaseIterable {
                 total: "Totale",
                 totalHours: "Ore totali",
                 work: "Lavoro",
+                badge: "Non è una fattura",
+                to: "A",
+                workDone: "Lavoro svolto",
                 activities: ["Sviluppo", "Ricerca", "Design", "Riunione", "Documentazione", "Test"]
             )
         }

@@ -33,6 +33,7 @@ struct ReportView: View {
     @State private var taxPercent: Decimal?
     @State private var currency = "EUR"
     @State private var language = ReportLanguage.spanish
+    @State private var template = ReportTemplate.simple
     @State private var detail = ReportDetail.entries
     @State private var includesEstimates = false
     @State private var includesCommits = false
@@ -120,6 +121,12 @@ struct ReportView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+
+            Picker("Diseño", selection: Binding(get: { template }, set: { choose($0) })) {
+                ForEach(ReportTemplate.allCases, id: \.self) { option in
+                    Text(option.name).tag(option)
+                }
+            }
 
             if kind == .proforma {
                 DecimalField("Tarifa por hora", prompt: "Obligatoria", value: $rate)
@@ -252,7 +259,8 @@ struct ReportView: View {
             language: language,
             firstDay: firstDay,
             lastDay: lastDay,
-            issued: Calendar.current.startOfDay(for: .now)
+            issued: Calendar.current.startOfDay(for: .now),
+            template: template
         )
     }
 
@@ -260,6 +268,7 @@ struct ReportView: View {
         let billing = model.settings.billingOrDefault
         currency = billing.currency
         language = billing.language
+        template = billing.template
         taxName = billing.taxName
         taxPercent = billing.taxPercent
         loads += 1
@@ -291,6 +300,11 @@ struct ReportView: View {
         savedURL = nil
         saveError = nil
         loads += 1
+    }
+
+    private func choose(_ option: ReportTemplate) {
+        template = option
+        model.update { $0.updateBilling { $0.template = option } }
     }
 
     private func remember() {
