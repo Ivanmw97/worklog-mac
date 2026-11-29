@@ -2,10 +2,6 @@ import SwiftUI
 import WorklogCore
 
 struct EntryEditor: View {
-    private static let quickDurations: [(label: String, seconds: TimeInterval)] = [
-        ("30 min", 1800), ("1 h", 3600), ("2 h", 7200), ("4 h", 14400),
-    ]
-
     let model: AppModel
     let entry: DraftEntry?
     let onSaved: @MainActor (String, Date) -> Void
@@ -45,11 +41,13 @@ struct EntryEditor: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    warnings
+                    if let entry {
+                        EntryWarnings(model: model, entry: entry)
+                    }
 
                     field("Proyecto") { projectPicker }
-                    field("Tipo de trabajo") { activityPicker }
-                    field("Cuándo") { times }
+                    field("Tipo de trabajo") { EntryActivityField(activities: model.activities, activity: $activity) }
+                    field("Cuándo") { EntryTimesField(start: $start, end: $end) }
                     field("Descripción") { noteEditor }
 
                     if let commits = entry?.commits, !commits.isEmpty {
@@ -126,44 +124,6 @@ struct EntryEditor: View {
         }
     }
 
-    private var activityPicker: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 6)], spacing: 6) {
-                ForEach(model.activities, id: \.self) { name in
-                    chip(name, isSelected: activity == name) {
-                        activity = activity == name ? "" : name
-                    }
-                }
-            }
-            TextField("Tipo de trabajo", text: $activity, prompt: Text("O escribe otro"))
-                .labelsHidden()
-                .textFieldStyle(.roundedBorder)
-        }
-    }
-
-    private var times: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            DatePicker("Inicio", selection: $start)
-            DatePicker("Fin", selection: $end)
-
-            HStack(spacing: 6) {
-                ForEach(Self.quickDurations, id: \.label) { option in
-                    chip(option.label, isSelected: end.timeIntervalSince(start) == option.seconds) {
-                        end = start.addingTimeInterval(option.seconds)
-                    }
-                }
-            }
-
-            if end > start {
-                Text("Duración: \(end.timeIntervalSince(start).hoursText)")
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("El fin debe ser posterior al inicio.")
-                    .foregroundStyle(.red)
-            }
-        }
-    }
-
     private var noteEditor: some View {
         TextEditor(text: $note)
             .font(.body)
@@ -220,26 +180,6 @@ struct EntryEditor: View {
         .padding(16)
     }
 
-    private func chip(_ title: String, isSelected: Bool, action: @escaping @MainActor () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 5)
-                .background(
-                    isSelected ? Color.accentColor.opacity(0.22) : Color.secondary.opacity(0.1),
-                    in: RoundedRectangle(cornerRadius: 7)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 7)
-                        .strokeBorder(isSelected ? Color.accentColor : .clear)
-                )
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
     private var projects: [String] {
         let keys = model.settings.keys
         return project.isEmpty || keys.contains(project) ? keys : keys + [project]
@@ -270,29 +210,5 @@ struct EntryEditor: View {
         if let id = model.save(entry, project: project, start: start, end: end, activity: kind, note: note) {
             onSaved(id, start)
         }
-    }
-
-    @ViewBuilder
-    private var warnings: some View {
-        if let entry {
-            if entry.warnings.contains(.commitBurst) {
-                warning("La sesión empieza con 3 commits en menos de 2 minutos, así que quizá empezaste antes. Ajusta el inicio o dala por buena.")
-            }
-            ForEach(model.draft.entries.filter { entry.overlapping.contains($0.id) }) { other in
-                VStack(alignment: .leading, spacing: 4) {
-                    warning("Coincide \(entry.sharedDuration(with: other).hoursText) con \(model.name(of: other.project)) (\(other.start.timeText) – \(other.end.timeText)). Ese rato cuenta dos veces.")
-                    Button("Ver la otra entrada") {
-                        model.request = .entry(other.id)
-                    }
-                    .buttonStyle(.link)
-                }
-            }
-        }
-    }
-
-    private func warning(_ message: String) -> some View {
-        Label(message, systemImage: "exclamationmark.circle")
-            .foregroundStyle(.orange)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }

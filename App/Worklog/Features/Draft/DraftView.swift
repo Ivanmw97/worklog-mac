@@ -37,10 +37,21 @@ struct DraftView: View {
         } detail: {
             VStack(alignment: .leading, spacing: 16) {
                 errors
-                monthHeader
-                summary
+                DraftMonthHeader(month: month, months: months, move: { move(to: $0) })
+                DraftSummary(
+                    model: model,
+                    entries: visibleEntries,
+                    project: project,
+                    month: month,
+                    add: { selection = .new }
+                )
                 TimerCard(model: model, review: { reveal($0) }, onStop: { reveal($0) })
-                entryList
+                DraftEntryList(
+                    model: model,
+                    entries: visibleEntries,
+                    hidden: hiddenEntries,
+                    selection: $selection
+                )
             }
             .padding(20)
             // En ventanas anchas las filas no se estiran hasta ser difíciles de leer.
@@ -104,130 +115,6 @@ struct DraftView: View {
         }
     }
 
-    private var monthHeader: some View {
-        HStack {
-            Button("Mes anterior", systemImage: "chevron.left") {
-                move(to: months.last { $0 < month })
-            }
-            .disabled(!months.contains { $0 < month })
-
-            Text(month.formatted(.dateTime.month(.wide).year()))
-                .font(.title2.bold())
-
-            Button("Mes siguiente", systemImage: "chevron.right") {
-                move(to: months.first { $0 > month })
-            }
-            .disabled(!months.contains { $0 > month })
-        }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
-    }
-
-    private var summary: some View {
-        HStack(alignment: .bottom) {
-            totals
-            Spacer()
-            Button("Informe…", systemImage: "doc.richtext") {
-                model.reportPreset = ReportPreset(project: project, month: month)
-                openWindow(id: ReportView.windowID)
-            }
-            .controlSize(.large)
-            .help("Informe de horas o proforma en PDF, o CSV")
-            Button("Añadir horas", systemImage: "plus") {
-                selection = .new
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(!model.canEdit)
-            .help("Para investigación, reuniones o cualquier trabajo sin commits")
-        }
-    }
-
-    private var totals: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(visibleEntries.totalDuration.hoursText)
-                .font(.system(size: 38, weight: .bold))
-                .monospacedDigit()
-            Text("Sin revisar (estimadas): \(visibleEntries.filter { $0.origin == .estimated }.totalDuration.hoursText)")
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var entryList: some View {
-        ScrollViewReader { proxy in
-            scrollingEntries
-                .task(id: selection) {
-                    guard case let .some(.entry(id)) = selection else { return }
-                    // Si la lista acaba de cambiar de mes o filtro, la fila aún no existe.
-                    try? await Task.sleep(for: .milliseconds(100))
-                    guard !Task.isCancelled else { return }
-                    withAnimation { proxy.scrollTo(id) }
-                }
-        }
-    }
-
-    private var scrollingEntries: some View {
-        ScrollView {
-            // Sin carga perezosa: el desplazamiento no encuentra filas que aún no se han creado.
-            VStack(alignment: .leading, spacing: 8) {
-                if model.isLoading && model.draft.entries.isEmpty {
-                    ProgressView("Leyendo repos…")
-                } else if visibleEntries.isEmpty {
-                    Text(model.settings.keys.isEmpty || model.settings.emails.isEmpty
-                        ? "Para ver horas, añade tus repos y marca tus emails en «Ajustes»."
-                        : "No hay horas en este mes.")
-                        .foregroundStyle(.secondary)
-                }
-
-                ForEach(days, id: \.date) { day in
-                    HStack {
-                        Text(day.date.dayTitle)
-                            .font(.headline)
-                        Spacer()
-                        Text(day.entries.totalDuration.hoursText)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    }
-                    .padding(.top, 12)
-                    .padding(.horizontal, 4)
-
-                    VStack(spacing: 0) {
-                        ForEach(day.entries) { entry in
-                            if entry.id != day.entries.first?.id {
-                                Divider()
-                                    .padding(.leading, 12)
-                            }
-                            EntryCard(
-                                model: model,
-                                entry: entry,
-                                isSelected: selection == .entry(entry.id),
-                                isJustSaved: isJustSaved(entry)
-                            ) {
-                                selection = .entry(entry.id)
-                            }
-                            .id(entry.id)
-                        }
-                    }
-                    .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.secondary.opacity(0.2)))
-                }
-
-                if !hiddenEntries.isEmpty {
-                    DisclosureGroup("Borradas: \(hiddenEntries.count)") {
-                        ForEach(hiddenEntries) { entry in
-                            HStack {
-                                Text("\(entry.start.formatted(date: .abbreviated, time: .shortened)) · \(model.name(of: entry.project)) · \(entry.duration.hoursText)")
-                                Spacer()
-                                Button("Recuperar") { model.restore(entry) }
-                            }
-                        }
-                    }
-                    .padding(.top, 8)
-                }
-            }
-        }
-    }
-
     @ViewBuilder
     private var editor: some View {
         switch selection {
@@ -277,11 +164,6 @@ struct DraftView: View {
         show(id, startingAt: entry.start)
     }
 
-    private func isJustSaved(_ entry: DraftEntry) -> Bool {
-        if case let .saved(id, _, _) = model.timerNotice { return entry.id == id }
-        return false
-    }
-
     private func close() {
         selection = nil
     }
@@ -316,13 +198,6 @@ struct DraftView: View {
 
     private var hiddenEntries: [DraftEntry] {
         model.draft.hidden.starting(in: .month, of: month)
-    }
-
-    private var days: [(date: Date, entries: [DraftEntry])] {
-        Dictionary(grouping: visibleEntries) { Calendar.current.startOfDay(for: $0.start) }
-            // Lo más reciente arriba, para que lo recién guardado se vea sin buscarlo.
-            .map { (date: $0.key, entries: Array($0.value.reversed())) }
-            .sorted { $0.date > $1.date }
     }
 
     private var defaultStart: Date {
