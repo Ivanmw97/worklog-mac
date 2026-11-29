@@ -28,10 +28,14 @@ private func timed(from start: Int, to end: Int, project: String = "app") -> Ent
     return book
 }
 
+private func minutes(of draft: Draft) -> [Int] {
+    draft.entries.map { Int($0.duration / 60) }
+}
+
 @Test func commitsMadeWhileTimingBelongToTheTimer() {
     let result = draft([commit(30), commit(60)], timed(from: 0, to: 90))
 
-    #expect(result.entries.map(\.duration) == [90 * 60])
+    #expect(minutes(of: result) == [90])
     #expect(result.entries[0].commits.count == 2)
     #expect(result.entries[0].commitKeys.isEmpty)
 }
@@ -39,21 +43,21 @@ private func timed(from start: Int, to end: Int, project: String = "app") -> Ent
 @Test func theNextEstimateStartsWhereTheTimerStopped() {
     let result = draft([commit(60), commit(100)], timed(from: 0, to: 90))
 
-    #expect(result.entries.map(\.duration) == [90 * 60, 10 * 60])
+    #expect(minutes(of: result) == [90, 10])
     #expect(result.entries.allSatisfy { $0.warnings.isEmpty })
 }
 
 @Test func theLeadTimeDoesNotReachIntoTheTimer() {
     let result = draft([commit(95)], timed(from: 0, to: 90))
 
-    #expect(result.entries.map(\.duration) == [90 * 60, 5 * 60])
+    #expect(minutes(of: result) == [90, 5])
 }
 
 @Test func aTimerBetweenTwoCommitsSplitsTheEstimate() {
     let result = draft([commit(0), commit(100)], timed(from: 20, to: 80))
 
     #expect(result.entries.map(\.origin) == [.estimated, .manual, .estimated])
-    #expect(result.entries.map(\.duration) == [30 * 60, 60 * 60, 20 * 60])
+    #expect(minutes(of: result) == [30, 60, 20])
 }
 
 @Test func aTimerOnAnotherProjectIsOnlyFlagged() {

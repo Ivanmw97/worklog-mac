@@ -127,7 +127,8 @@ private func grouped(_ paths: [String]) -> (WorkSettings, Project) {
     )
 
     #expect(week.days.map(\.duration) == [3600, 0, 0, 3600, 0, 0, 3600])
-    #expect(week.totals == ["/a": 3 * 3600])
+    let expectedTotals: [String: TimeInterval] = ["/a": 10_800]
+    #expect(week.totals == expectedTotals)
 }
 
 @Test func hidingAProjectHidesItsRepositoriesAndHoursUntilShownAgain() {

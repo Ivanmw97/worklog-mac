@@ -130,7 +130,7 @@ private func report(_ entries: [DraftEntry], _ query: ReportQuery) -> WorkReport
 }
 
 @Test func csvNeverStartsACellWithAFormula() {
-    let hours = entries(manual: [], commits: [commit(0, subject: "=1+1")])
+    let hours = entries(manual: [], commits: [commit(600, subject: "=1+1")])
     var request = query(includesEstimates: true)
     request.includesCommits = true
 
