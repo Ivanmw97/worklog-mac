@@ -43,7 +43,7 @@ Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commi
 
 ## Informes y proformas
 
-- Se elige proyecto, fechas, idioma y detalle (cada entrada o por tipo de trabajo), con vista previa. Se guarda en PDF o CSV donde se quiera.
+- Primero se elige el proyecto; después, arriba se ajustan el tipo de documento y el periodo (este mes, el anterior u otras fechas). Debajo hay tres pestañas: «Contenido» (solo para ese documento), «Cliente e importes» (con un botón para guardar en el proyecto y otro para los predeterminados) y «Apariencia». Hay vista previa y se guarda en PDF o CSV donde se quiera.
 - Hay dos diseños de PDF, «Sencillo» y «Clásico». Cambian el aspecto, no las horas ni los importes, y se recuerda el último elegido. El CSV no cambia.
 - En «Apariencia» se elige el color (solo en el diseño Clásico), se muestran u ocultan el logo, la fecha de emisión, la tarifa y el importe de cada línea, y se añade una nota final. Los cambios se guardan al momento en el estilo general o, si se activa, en el propio del proyecto. El CSV no cambia.
 - «Informe de horas» no lleva importes. «Proforma» aplica la tarifa y, si se escribe, un porcentaje de impuesto.

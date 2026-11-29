@@ -215,3 +215,26 @@ private func report(_ entries: [DraftEntry], _ query: ReportQuery) -> WorkReport
     #expect(DocumentColor(hex: "#3C38A0")?.prefersDarkText == false)
     #expect(DocumentColor(hex: "#FFE066")?.prefersDarkText == true)
 }
+
+@Test func theCurrentMonthEndsTodayAndThePreviousOneIsWhole() throws {
+    let now = date(14 * 24 * 60 + 600)
+    let current = try #require(ReportPeriod.thisMonth.days(now: now, calendar: utc))
+    let previous = try #require(ReportPeriod.previousMonth.days(now: now, calendar: utc))
+
+    #expect(current.lowerBound == date(0))
+    #expect(current.upperBound == now)
+    #expect(previous.lowerBound == date(-31 * 24 * 60))
+    #expect(previous.upperBound == date(0).addingTimeInterval(-1))
+    #expect(ReportPeriod.custom.days(now: now, calendar: utc) == nil)
+}
+
+@Test func chosenDatesAreRecognisedAsAPeriod() {
+    let now = date(14 * 24 * 60)
+    func period(_ first: Int, _ last: Int) -> ReportPeriod {
+        ReportPeriod.matching(firstDay: date(first), lastDay: date(last), now: now, calendar: utc)
+    }
+
+    #expect(period(0, 14 * 24 * 60) == .thisMonth)
+    #expect(period(-31 * 24 * 60, -60) == .previousMonth)
+    #expect(period(0, 10 * 24 * 60) == .custom)
+}

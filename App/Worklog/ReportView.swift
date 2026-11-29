@@ -14,6 +14,10 @@ private enum ReportKind {
     case hours, proforma
 }
 
+private enum ReportTab {
+    case content, money, appearance
+}
+
 private enum ExportFormat {
     case pdf, csv
 }
@@ -40,6 +44,8 @@ struct ReportView: View {
     // Obliga a los campos numéricos a releer su valor al cambiar de proyecto.
     @State private var loads = 0
     @State private var hasDates = false
+    @State private var isCustomPeriod = false
+    @State private var tab = ReportTab.content
     @State private var savedURL: URL?
     @State private var saveError: String?
 
@@ -49,18 +55,28 @@ struct ReportView: View {
         let document = makeDocument()
 
         HStack(spacing: 0) {
-            VStack(spacing: 0) {
-                form
-                Divider()
-                footer(document)
+            // Sin proyecto no hay documento que ajustar: primero se elige.
+            Group {
+                if project.isEmpty {
+                    projectChooser
+                } else {
+                    VStack(spacing: 0) {
+                        header
+                        Divider()
+                        tabPicker
+                        form
+                        Divider()
+                        footer(document)
+                    }
+                }
             }
-            .frame(width: 360)
+            .frame(width: 430)
 
             Divider()
 
             if project.isEmpty || document.report.lines.isEmpty {
                 ContentUnavailableView(
-                    project.isEmpty ? "Elige un proyecto" : "No hay horas que incluir",
+                    project.isEmpty ? "Vista previa" : "No hay horas que incluir",
                     systemImage: "doc.richtext",
                     description: Text(emptyExplanation(document.report))
                 )
@@ -81,25 +97,123 @@ struct ReportView: View {
         }
     }
 
-    private var form: some View {
-        Form {
-            contentSection
-            documentSection
-            ReportStyleSection(model: model, project: project, template: template, isProforma: kind == .proforma)
-        }
-        .formStyle(.grouped)
-    }
+    private var projectChooser: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("¿De qué proyecto?")
+                .font(.title2.bold())
+            Text("Después podrás ajustar el periodo, los datos y el aspecto.")
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 10)
 
-    private var contentSection: some View {
-        Section("Qué incluir") {
-            Picker("Proyecto", selection: Binding(get: { project }, set: { select($0) })) {
-                Text("Elige un proyecto").tag("")
-                ForEach(model.settings.keys, id: \.self) { key in
-                    Text(model.name(of: key)).tag(key)
+            if model.settings.keys.isEmpty {
+                Text("Todavía no hay proyectos. Añade tus repos en Ajustes.")
+                Button("Abrir Ajustes") { openWindow(id: SettingsView.windowID) }
+            } else {
+                ScrollView {
+                    VStack(spacing: 8) {
+                        ForEach(model.settings.keys, id: \.self) { key in
+                            projectButton(key)
+                        }
+                    }
                 }
             }
-            DatePicker("Desde", selection: $firstDay, displayedComponents: .date)
-            DatePicker("Hasta", selection: $lastDay, displayedComponents: .date)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func projectButton(_ key: String) -> some View {
+        Button {
+            select(key)
+        } label: {
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(model.color(of: key))
+                    .frame(width: 10, height: 10)
+                Text(model.name(of: key))
+                    .lineLimit(1)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("Proyecto")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Picker("Proyecto", selection: Binding(get: { project }, set: { select($0) })) {
+                    Text("Elegir otro…").tag("")
+                    ForEach(model.settings.keys, id: \.self) { key in
+                        Text(model.name(of: key)).tag(key)
+                    }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            .controlSize(.large)
+
+            SegmentedBar(title: "Tipo de documento", selection: $kind, segments: [
+                Segment("Informe de horas", ReportKind.hours),
+                Segment("Proforma", ReportKind.proforma),
+            ])
+
+            VStack(spacing: 8) {
+                SegmentedBar(title: "Periodo", selection: period, segments: [
+                    Segment("Este mes", ReportPeriod.thisMonth),
+                    Segment("Mes anterior", ReportPeriod.previousMonth),
+                    Segment("Otras fechas", ReportPeriod.custom),
+                ])
+
+                HStack(spacing: 8) {
+                    DateButton(title: "Desde", date: $firstDay)
+                    DateButton(title: "Hasta", date: $lastDay)
+                }
+            }
+        }
+        .padding(20)
+    }
+
+    private var tabPicker: some View {
+        SegmentedBar(title: "Sección", selection: $tab, segments: [
+            Segment("Contenido", ReportTab.content),
+            Segment("Cliente e importes", ReportTab.money),
+            Segment("Apariencia", ReportTab.appearance),
+        ])
+        .padding(.horizontal, 20)
+        .padding(.top, 18)
+        .padding(.bottom, 4)
+    }
+
+    private var form: some View {
+        Form {
+            switch tab {
+            case .content:
+                contentSections
+            case .money:
+                clientSection
+                moneySection
+            case .appearance:
+                designSection
+                ReportStyleSection(model: model, project: project, template: template, isProforma: kind == .proforma)
+            }
+        }
+        .formStyle(.grouped)
+        // Cada pestaña empieza arriba, sin heredar el desplazamiento de otra.
+        .id(tab)
+    }
+
+    @ViewBuilder
+    private var contentSections: some View {
+        Section("Horas") {
             Toggle("Incluir estimaciones sin revisar", isOn: $includesEstimates)
             Toggle("Mostrar mensajes de commit", isOn: $includesCommits)
             if includesCommits {
@@ -107,60 +221,106 @@ struct ReportView: View {
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
-            Picker("Detalle", selection: $detail) {
-                Text("Cada entrada").tag(ReportDetail.entries)
-                Text("Por tipo de trabajo").tag(ReportDetail.activities)
-            }
+        }
+        Section {
+            SegmentedBar(title: "Detalle", selection: $detail, segments: [
+                Segment("Cada entrada", ReportDetail.entries),
+                Segment("Por tipo de trabajo", ReportDetail.activities),
+            ])
+        } header: {
+            Text("Detalle")
+        } footer: {
+            Text("Estas opciones solo valen para este documento.")
+                .foregroundStyle(.secondary)
         }
     }
 
-    private var documentSection: some View {
-        Section("Documento") {
-            Picker("Tipo", selection: $kind) {
-                Text("Informe de horas").tag(ReportKind.hours)
-                Text("Proforma con importes").tag(ReportKind.proforma)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-
-            Picker("Diseño", selection: Binding(get: { template }, set: { choose($0) })) {
-                ForEach(ReportTemplate.allCases, id: \.self) { option in
-                    Text(option.name).tag(option)
-                }
-            }
-
+    private var clientSection: some View {
+        Section("Cliente") {
+            TextField("Cliente", text: $client, prompt: Text("Nombre y datos"), axis: .vertical)
+                .lineLimit(2 ... 6)
             if kind == .proforma {
                 DecimalField("Tarifa por hora", prompt: "Obligatoria", value: $rate)
                     .id("rate-\(loads)")
+            }
+            Button(
+                kind == .proforma
+                    ? "Guardar cliente y tarifa en este proyecto"
+                    : "Guardar cliente en este proyecto",
+                action: remember
+            )
+            .disabled(project.isEmpty || !differsFromProject || !model.canEdit)
+        }
+    }
+
+    private var moneySection: some View {
+        Section {
+            if kind == .proforma {
                 Picker("Moneda", selection: $currency) {
                     ForEach(Currencies.common, id: \.self) { code in
                         Text(code).tag(code)
                     }
                 }
-                TextField("Impuesto", text: $taxName, prompt: Text("Nombre (opcional)"))
-                DecimalField("Porcentaje", prompt: "Sin impuesto", value: $taxPercent)
-                    .id("tax-\(loads)")
-                Text("La proforma se marca como «no es una factura».")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
-
             Picker("Idioma", selection: $language) {
                 ForEach(ReportLanguage.allCases, id: \.self) { option in
                     Text(option.name).tag(option)
                 }
             }
-            TextField("Cliente", text: $client, prompt: Text("Nombre y datos"), axis: .vertical)
-                .lineLimit(2 ... 6)
-
-            if !project.isEmpty && differsFromProject {
-                Button("Recordar cliente y tarifa en este proyecto", action: remember)
-                    .disabled(!model.canEdit)
+            if kind == .proforma {
+                TextField("Impuesto", text: $taxName, prompt: Text("Nombre (opcional)"))
+                DecimalField("Porcentaje", prompt: "Sin impuesto", value: $taxPercent)
+                    .id("tax-\(loads)")
             }
-            Button(model.settings.billingOrDefault.issuer.isEmpty ? "Añadir tus datos y logo…" : "Cambiar tus datos y logo…") {
+            Button(
+                kind == .proforma
+                    ? "Usar estos cuatro como predeterminados"
+                    : "Usar este idioma como predeterminado",
+                action: rememberDefaults
+            )
+            .disabled(!differsFromDefaults || !model.canEdit)
+            Button(model.settings.billingOrDefault.issuer.isEmpty ? "Añadir tus datos…" : "Cambiar tus datos…") {
                 openWindow(id: SettingsView.windowID)
             }
+            .buttonStyle(.link)
+        } header: {
+            Text(kind == .proforma ? "Importes e idioma" : "Idioma")
+        } footer: {
+            if kind == .proforma {
+                Text("La proforma se marca como «no es una factura».")
+                    .foregroundStyle(.secondary)
+            }
         }
+    }
+
+    private var designSection: some View {
+        Section {
+            SegmentedBar(
+                title: "Diseño",
+                selection: Binding(get: { template }, set: { choose($0) }),
+                segments: ReportTemplate.allCases.map { Segment($0.name, $0) }
+            )
+        } header: {
+            Text("Diseño")
+        } footer: {
+            Text("El diseño es el mismo para todos los proyectos.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var period: Binding<ReportPeriod> {
+        Binding(
+            get: {
+                if isCustomPeriod { return .custom }
+                return ReportPeriod.matching(firstDay: firstDay, lastDay: lastDay, now: .now, calendar: .current)
+            },
+            set: { choice in
+                isCustomPeriod = choice == .custom
+                guard let days = choice.days(now: .now, calendar: .current) else { return }
+                firstDay = days.lowerBound
+                lastDay = days.upperBound
+            }
+        )
     }
 
     private func footer(_ document: ReportDocument) -> some View {
@@ -178,15 +338,23 @@ struct ReportView: View {
             }
             if needsRate {
                 warning("Escribe la tarifa para crear la proforma.")
+                if tab != .money {
+                    Button("Ir a la tarifa") { tab = .money }
+                        .buttonStyle(.link)
+                }
             }
 
-            HStack {
-                Button("Guardar PDF…") { export(.pdf, document) }
-                    .buttonStyle(.borderedProminent)
-                Button("Guardar CSV…") { export(.csv, document) }
+            HStack(spacing: 10) {
+                Button { export(.pdf, document) } label: {
+                    Text("Guardar PDF…").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                Button { export(.csv, document) } label: {
+                    Text("Guardar CSV…").frame(maxWidth: .infinity)
+                }
             }
             .controlSize(.large)
-            .disabled(project.isEmpty || report.lines.isEmpty || needsRate)
+            .disabled(report.lines.isEmpty || needsRate)
 
             if let savedURL {
                 Button("Guardado: mostrar \(savedURL.lastPathComponent) en el Finder") {
@@ -200,7 +368,7 @@ struct ReportView: View {
                     .foregroundStyle(.red)
             }
         }
-        .padding(14)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -218,6 +386,13 @@ struct ReportView: View {
     private var differsFromProject: Bool {
         let billing = model.settings.billingOrDefault
         return client != billing.client(of: project) || (kind == .proforma && rate != billing.rate(of: project))
+    }
+
+    private var differsFromDefaults: Bool {
+        let billing = model.settings.billingOrDefault
+        if language != billing.language { return true }
+        guard kind == .proforma else { return false }
+        return currency != billing.currency || taxName != billing.taxName || taxPercent != billing.taxPercent
     }
 
     private func summary(_ document: ReportDocument) -> String {
@@ -278,13 +453,14 @@ struct ReportView: View {
 
     private func applyPreset() {
         let preset = model.reportPreset
-        let month = preset?.month ?? .now
-        guard let interval = Calendar.current.dateInterval(of: .month, for: month) else { return }
         // Sin petición nueva, la ventana conserva lo que ya tenía.
         if preset == nil && hasDates { return }
+        guard let days = ReportPeriod.days(inMonthOf: preset?.month ?? .now, now: .now, calendar: .current)
+        else { return }
         hasDates = true
-        firstDay = interval.start
-        lastDay = interval.contains(.now) ? .now : interval.end.addingTimeInterval(-1)
+        isCustomPeriod = false
+        firstDay = days.lowerBound
+        lastDay = days.upperBound
         if let key = preset?.project {
             select(key)
         }
@@ -307,6 +483,21 @@ struct ReportView: View {
     private func choose(_ option: ReportTemplate) {
         template = option
         model.update { $0.updateBilling { $0.template = option } }
+    }
+
+    private func rememberDefaults() {
+        let isProforma = kind == .proforma
+        let (newLanguage, newCurrency, newTaxName, newTaxPercent) = (language, currency, taxName, taxPercent)
+        model.update { settings in
+            settings.updateBilling { billing in
+                billing.language = newLanguage
+                // En el informe de horas no se ven, así que no se tocan.
+                guard isProforma else { return }
+                billing.currency = newCurrency
+                billing.taxName = newTaxName
+                billing.taxPercent = newTaxPercent
+            }
+        }
     }
 
     private func remember() {
@@ -374,6 +565,8 @@ private struct PDFPreview: NSViewRepresentable {
     func makeNSView(context: Context) -> PDFView {
         let view = PDFView()
         view.autoScales = true
+        // Para que la hoja no quede pegada a los bordes.
+        view.pageBreakMargins = NSEdgeInsets(top: 24, left: 24, bottom: 24, right: 24)
         return view
     }
 

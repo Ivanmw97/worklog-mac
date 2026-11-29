@@ -30,9 +30,9 @@ struct WorklogApp: App {
 
         Window("Informe y proforma", id: ReportView.windowID) {
             ReportView(model: model)
-                .frame(minWidth: 820, minHeight: 560)
+                .frame(minWidth: 940, minHeight: 660)
         }
-        .defaultSize(width: 1040, height: 760)
+        .defaultSize(width: 1180, height: 860)
 
         Window("Ajustes", id: SettingsView.windowID) {
             SettingsView(model: model)

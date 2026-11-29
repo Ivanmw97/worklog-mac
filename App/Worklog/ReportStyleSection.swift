@@ -25,13 +25,18 @@ struct ReportStyleSection: View {
     let isProforma: Bool
 
     var body: some View {
-        Section("Apariencia") {
+        Section {
+            // La explicación va junto al interruptor: al pie de la sección queda fuera de la vista.
             if !project.isEmpty {
-                Toggle("Estilo propio para este proyecto", isOn: ownStyle)
+                Toggle(isOn: ownStyle) {
+                    Text("Personalizar solo «\(model.name(of: project))»")
+                    Text(scope)
+                }
+            } else {
+                Text(scope)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
-            Text(scope)
-                .font(.caption)
-                .foregroundStyle(.secondary)
 
             if template == .classic {
                 colors
@@ -41,7 +46,7 @@ struct ReportStyleSection: View {
                     .foregroundStyle(.secondary)
             }
 
-            Toggle("Mostrar logo", isOn: binding(\.showsLogo))
+            logo
             Toggle("Mostrar fecha de emisión", isOn: binding(\.showsIssueDate))
             if isProforma {
                 Toggle("Mostrar tarifa por hora", isOn: binding(\.showsRate))
@@ -54,8 +59,27 @@ struct ReportStyleSection: View {
                 axis: .vertical
             )
             .lineLimit(2 ... 6)
+        } header: {
+            Text(hasOwnStyle ? "Estilo de este proyecto" : "Estilo general")
+        } footer: {
+            Text("No cambia el diseño, el cliente ni la tarifa. El archivo del logo es común a todos.")
+                .foregroundStyle(.secondary)
         }
         .disabled(!model.canEdit)
+    }
+
+    private var logo: some View {
+        LabeledContent("Mostrar logo") {
+            HStack(spacing: 10) {
+                Button(model.settings.billingOrDefault.logoPath == nil ? "Elegir logo…" : "Cambiar logo…") {
+                    model.chooseLogo()
+                }
+                .buttonStyle(.link)
+                Toggle("Mostrar logo", isOn: binding(\.showsLogo))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+            }
+        }
     }
 
     @ViewBuilder
@@ -92,16 +116,19 @@ struct ReportStyleSection: View {
         model.settings.billingOrDefault.style(of: project)
     }
 
+    private var hasOwnStyle: Bool {
+        model.settings.billingOrDefault.hasOwnStyle(project)
+    }
+
     private var scope: String {
-        if model.settings.billingOrDefault.hasOwnStyle(project) {
-            return "Estos cambios solo afectan a este proyecto. Si lo desactivas, se pierden y vuelve al estilo general."
-        }
-        return "Estos cambios son el estilo general: afectan a todos los proyectos sin estilo propio."
+        hasOwnStyle
+            ? "Lo de abajo solo afecta a este proyecto. Si lo desactivas, se pierde y vuelve al estilo general."
+            : "Ahora lo de abajo, incluida la nota, vale para todos los proyectos sin estilo propio."
     }
 
     private var ownStyle: Binding<Bool> {
         Binding(
-            get: { model.settings.billingOrDefault.hasOwnStyle(project) },
+            get: { hasOwnStyle },
             set: { isOwn in model.update { $0.updateBilling { $0.setOwnStyle(isOwn, for: project) } } }
         )
     }
