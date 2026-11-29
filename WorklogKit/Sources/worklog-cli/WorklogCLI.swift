@@ -8,6 +8,8 @@ struct WorklogCLI {
         var emails: [String] = []
         var paths: [String] = []
         var since: Date?
+        var settings = EstimationSettings()
+        var listsCommits = false
 
         var arguments = CommandLine.arguments.dropFirst().makeIterator()
         while let argument = arguments.next() {
@@ -20,13 +22,23 @@ struct WorklogCLI {
                     fail("--since espera una fecha AAAA-MM-DD")
                 }
                 since = date
+            case "--gap":
+                settings.maximumGap = minutes(arguments.next(), for: argument)
+            case "--lead":
+                settings.leadTime = minutes(arguments.next(), for: argument)
+            case "--commits":
+                listsCommits = true
             default:
+                guard !argument.hasPrefix("--") else { fail("Opción desconocida: \(argument)") }
                 paths.append(argument)
             }
         }
 
         guard !paths.isEmpty else {
-            fail("Uso: worklog-cli [--email correo]... [--since AAAA-MM-DD] repo...")
+            fail("""
+            Uso: worklog-cli [--email correo]... [--since AAAA-MM-DD]
+                             [--gap minutos] [--lead minutos] [--commits] repo...
+            """)
         }
 
         do {
@@ -35,9 +47,24 @@ struct WorklogCLI {
 
             if emails.isEmpty {
                 printAuthors(all)
-            } else {
-                printCommits(all, emails: emails, since: since)
+                return
             }
+
+            let mine = CommitSelection.authored(by: emails, in: all)
+            let unique = CommitSelection.deduplicated(mine)
+
+            if listsCommits {
+                // Se filtra aquí porque `git log --since` usa la fecha de commit, que cambia al hacer rebase.
+                printCommits(unique.filter { commit in since.map { commit.authorDate >= $0 } ?? true })
+            } else {
+                let sessions = SessionEstimator.sessions(from: unique, settings: settings) {
+                    repositoryName($0)
+                }
+                // El filtro va después de calcular para no recortar la sesión que cruza la fecha.
+                printSessions(sessions.filter { session in since.map { session.start >= $0 } ?? true })
+            }
+
+            print("Copias descartadas en todo el historial: \(mine.count - unique.count)")
         } catch {
             fail(error.localizedDescription)
         }
@@ -51,31 +78,65 @@ struct WorklogCLI {
         }
     }
 
-    private static func printCommits(_ all: [Commit], emails: [String], since: Date?) {
-        let mine = CommitSelection.authored(by: emails, in: all)
-        let unique = CommitSelection.deduplicated(mine)
-        // Se filtra aquí porque `git log --since` usa la fecha de commit, que cambia al hacer rebase.
-        let visible = unique.filter { commit in since.map { commit.authorDate >= $0 } ?? true }
+    private static func printCommits(_ commits: [Commit]) {
+        let timestamp = formatter("yyyy-MM-dd HH:mm")
 
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-
-        for commit in visible {
-            let repository = URL(fileURLWithPath: commit.repository).lastPathComponent
-            print("\(formatter.string(from: commit.authorDate))  \(repository)  +\(commit.insertions) -\(commit.deletions)  \(commit.subject)")
+        for commit in commits {
+            print("\(timestamp.string(from: commit.authorDate))  \(repositoryName(commit))  +\(commit.insertions) -\(commit.deletions)  \(commit.subject)")
         }
 
-        print("\nCommits mostrados: \(visible.count)")
-        print("Copias descartadas en todo el historial: \(mine.count - unique.count)")
+        print("\nCommits mostrados: \(commits.count)")
+    }
+
+    private static func printSessions(_ sessions: [WorkSession]) {
+        let date = formatter("yyyy-MM-dd")
+        let time = formatter("HH:mm")
+
+        for session in sessions {
+            print("\(date.string(from: session.start))  \(time.string(from: session.start))-\(time.string(from: session.end))  \(hours(session.duration))")
+            for block in session.blocks {
+                print("    \(block.project)  \(hours(block.duration))")
+                for commit in block.commits {
+                    print("      - \(commit.subject)")
+                }
+            }
+        }
+
+        let totals = SessionEstimator.totals(of: sessions)
+        print("\nHoras estimadas por proyecto")
+        for (project, duration) in totals.sorted(by: { $0.value > $1.value }) {
+            print("    \(project)  \(hours(duration))")
+        }
+        print("Total estimado: \(hours(totals.values.reduce(0, +)))")
+    }
+
+    private static func repositoryName(_ commit: Commit) -> String {
+        URL(fileURLWithPath: commit.repository).lastPathComponent
+    }
+
+    private static func hours(_ duration: TimeInterval) -> String {
+        let total = Int((duration / 60).rounded())
+        return "\(total / 60) h \(total % 60) min"
+    }
+
+    private static func formatter(_ format: String) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = format
+        return formatter
+    }
+
+    private static func minutes(_ value: String?, for option: String) -> TimeInterval {
+        guard let value, let number = Int(value), number >= 0 else {
+            fail("\(option) espera un número de minutos")
+        }
+        return TimeInterval(number * 60)
     }
 
     private static func day(_ value: String) -> Date? {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.isLenient = false
-        return formatter.date(from: value)
+        let parser = formatter("yyyy-MM-dd")
+        parser.isLenient = false
+        return parser.date(from: value)
     }
 
     private static func fail(_ message: String) -> Never {
