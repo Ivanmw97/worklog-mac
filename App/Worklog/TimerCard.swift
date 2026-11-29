@@ -5,6 +5,7 @@ struct TimerCard: View {
     let model: AppModel
     /// Recibe el id de las horas guardadas para poder revisarlas.
     let review: @MainActor (String) -> Void
+    var onStop: (@MainActor (String) -> Void)?
 
     @State private var project = ""
     @State private var activity = ""
@@ -117,9 +118,11 @@ struct TimerCard: View {
         }
 
         Button {
-            if model.stopTimer() != nil {
-                note = ""
-                isConfirmingDiscard = false
+            guard let result = model.stopTimer() else { return }
+            note = ""
+            isConfirmingDiscard = false
+            if case let .saved(id, _, _) = result {
+                onStop?(id)
             }
         } label: {
             Label("Parar y guardar", systemImage: "stop.fill")

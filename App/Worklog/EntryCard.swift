@@ -5,58 +5,74 @@ struct EntryCard: View {
     let model: AppModel
     let entry: DraftEntry
     let isSelected: Bool
+    let isJustSaved: Bool
     let select: () -> Void
 
     var body: some View {
         Button(action: select) {
-            HStack(spacing: 10) {
-                Circle()
+            HStack(spacing: 12) {
+                RoundedRectangle(cornerRadius: 2)
                     .fill(model.color(of: entry.project))
-                    .frame(width: 8, height: 8)
+                    .frame(width: 4)
 
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(model.name(of: entry.project))
-                            .fontWeight(.semibold)
-                            .lineLimit(1)
-                        if !entry.warnings.isEmpty {
-                            badge("Revisar", color: .orange)
-                        }
-                        if entry.origin != .estimated {
-                            badge(originTitle, color: .blue)
-                        }
-                        if !entry.activity.isEmpty {
-                            badge(entry.activity, color: .gray)
-                        }
-                    }
-                    Text("\(entry.start.timeText) – \(entry.end.timeText) · \(detail)")
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text(entry.start.timeText)
+                    Text(entry.end.timeText)
+                        .foregroundStyle(.secondary)
+                }
+                .font(.callout)
+                .monospacedDigit()
+                .fixedSize()
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(model.name(of: entry.project))
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                    Text(detail)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                    // En filas estrechas las etiquetas bajan a una columna en vez de recortarse.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) { badges }
+                        VStack(alignment: .leading, spacing: 4) { badges }
+                    }
                 }
 
-                Spacer()
+                Spacer(minLength: 8)
 
                 Text(entry.duration.hoursText)
+                    .font(.title3.weight(.semibold))
                     .monospacedDigit()
                     .fixedSize()
             }
-            .padding(12)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(isSelected ? Color.accentColor.opacity(0.1) : .clear)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(isSelected ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: isSelected ? 2 : 1)
-            )
+            .background(isSelected ? Color.accentColor.opacity(0.14) : .clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var badges: some View {
+        if isJustSaved {
+            badge("Recién guardado", color: .green)
+        }
+        if !entry.warnings.isEmpty {
+            badge("Revisar", color: .orange)
+        }
+        badge(originTitle, color: entry.origin == .estimated ? .gray : .blue)
+        if !entry.activity.isEmpty {
+            badge(entry.activity, color: .gray)
+        }
     }
 
     private var originTitle: String {
         if entry.isTimed { return "Cronómetro" }
+        if entry.origin == .estimated { return "Estimada" }
         return entry.origin == .manual ? "A mano" : "Revisada"
     }
 

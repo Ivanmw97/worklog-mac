@@ -48,6 +48,7 @@ Con `--email` muestra las sesiones estimadas; con `--commits`, la lista de commi
 - Los commits del mismo proyecto hechos mientras corre quedan dentro de esas horas y la estimación no vuelve a contar ese rato. Si son de otro proyecto, se marca el solape.
 - Si se borran las horas cronometradas, la estimación de sus commits vuelve a aparecer.
 - Menos de un minuto no se guarda.
+- La lista muestra primero lo más reciente. Al parar desde la ventana, las horas quedan seleccionadas y marcadas como «Recién guardado».
 
 ## Cómo se estiman las horas
 
