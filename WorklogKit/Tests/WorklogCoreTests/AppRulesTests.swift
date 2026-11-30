@@ -34,6 +34,14 @@ private func grouped(_ paths: [String]) -> (WorkSettings, Project) {
     #expect(files.timer.path.hasSuffix("/Application Support/Worklog/timer.json"))
 }
 
+@Test func theDataDirectoryCanBeMovedWithAnEnvironmentVariable() {
+    let moved = WorklogFiles.resolve(environment: ["WORKLOG_DATA_DIR": "/tmp/demo"])
+
+    #expect(moved.entries.path == "/tmp/demo/entries.json")
+    #expect(WorklogFiles.resolve(environment: [:]).entries == WorklogFiles.standard.entries)
+    #expect(WorklogFiles.resolve(environment: ["WORKLOG_DATA_DIR": ""]).entries == WorklogFiles.standard.entries)
+}
+
 @Test func aTimerUnderAMinuteIsNotWorthSaving() {
     let timer = RunningTimer(project: "/a", start: start)
 

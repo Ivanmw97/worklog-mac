@@ -44,7 +44,7 @@ final class AppModel {
     // Si no se pudo leer un archivo, guardar encima destruiría lo que contiene.
     var canEdit: Bool { loadingError == nil }
 
-    init(files: WorklogFiles = .standard) {
+    init(files: WorklogFiles = .resolve()) {
         store = EntryStore(url: files.entries)
         settingsStore = SettingsStore(url: files.settings)
         timerStore = TimerStore(url: files.timer)
