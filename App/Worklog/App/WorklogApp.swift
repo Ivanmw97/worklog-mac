@@ -48,7 +48,9 @@ private struct MenuBarLabel: View {
     var body: some View {
         if let elapsed = model.elapsed {
             Image(systemName: "timer")
-            Text(Duration.seconds(elapsed).formatted(.time(pattern: .hourMinute(padHourToLength: 1, roundSeconds: .down))))
+            Text(
+                Duration.seconds(elapsed).formatted(
+                    .time(pattern: .hourMinute(padHourToLength: 1, roundSeconds: .down))))
         } else {
             Image(systemName: "clock")
         }

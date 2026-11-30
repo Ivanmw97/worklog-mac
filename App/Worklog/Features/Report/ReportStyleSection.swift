@@ -58,7 +58,7 @@ struct ReportStyleSection: View {
                 prompt: Text("Condiciones, agradecimiento…"),
                 axis: .vertical
             )
-            .lineLimit(2 ... 6)
+            .lineLimit(2...6)
         } header: {
             Text(hasOwnStyle ? "Estilo de este proyecto" : "Estilo general")
         } footer: {
@@ -148,7 +148,8 @@ struct ReportStyleSection: View {
         )
     }
 
-    private func binding<Value: Sendable>(_ keyPath: WritableKeyPath<DocumentStyle, Value> & Sendable) -> Binding<Value> {
+    private func binding<Value: Sendable>(_ keyPath: WritableKeyPath<DocumentStyle, Value> & Sendable) -> Binding<Value>
+    {
         Binding(
             get: { style[keyPath: keyPath] },
             set: { value in change { $0[keyPath: keyPath] = value } }

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import WorklogCore
 
 private func commit(_ minute: Int, in repository: String = "app") -> Commit {

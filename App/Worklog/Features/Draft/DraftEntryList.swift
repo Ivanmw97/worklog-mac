@@ -12,7 +12,7 @@ struct DraftEntryList: View {
         ScrollViewReader { proxy in
             scrollingEntries
                 .task(id: selection) {
-                    guard case let .some(.entry(id)) = selection else { return }
+                    guard case .some(.entry(let id)) = selection else { return }
                     // Si la lista acaba de cambiar de mes o filtro, la fila aún no existe.
                     try? await Task.sleep(for: .milliseconds(100))
                     guard !Task.isCancelled else { return }
@@ -28,10 +28,12 @@ struct DraftEntryList: View {
                 if model.isLoading && model.draft.entries.isEmpty {
                     ProgressView("Leyendo repos…")
                 } else if entries.isEmpty {
-                    Text(model.settings.keys.isEmpty || model.settings.emails.isEmpty
-                        ? "Para ver horas, añade tus repos y marca tus emails en «Ajustes»."
-                        : "No hay horas en este mes.")
-                        .foregroundStyle(.secondary)
+                    Text(
+                        model.settings.keys.isEmpty || model.settings.emails.isEmpty
+                            ? "Para ver horas, añade tus repos y marca tus emails en «Ajustes»."
+                            : "No hay horas en este mes."
+                    )
+                    .foregroundStyle(.secondary)
                 }
 
                 ForEach(days, id: \.date) { day in
@@ -71,7 +73,9 @@ struct DraftEntryList: View {
                     DisclosureGroup("Borradas: \(hidden.count)") {
                         ForEach(hidden) { entry in
                             HStack {
-                                Text("\(entry.start.formatted(date: .abbreviated, time: .shortened)) · \(model.name(of: entry.project)) · \(entry.duration.hoursText)")
+                                Text(
+                                    "\(entry.start.formatted(date: .abbreviated, time: .shortened)) · \(model.name(of: entry.project)) · \(entry.duration.hoursText)"
+                                )
                                 Spacer()
                                 Button("Recuperar") { model.restore(entry) }
                             }
@@ -84,7 +88,7 @@ struct DraftEntryList: View {
     }
 
     private func isJustSaved(_ entry: DraftEntry) -> Bool {
-        if case let .saved(id, _, _) = model.timerNotice { return entry.id == id }
+        if case .saved(let id, _, _) = model.timerNotice { return entry.id == id }
         return false
     }
 

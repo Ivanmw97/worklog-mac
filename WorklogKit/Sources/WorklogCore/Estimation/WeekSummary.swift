@@ -16,7 +16,7 @@ public struct WeekSummary: Sendable, Equatable {
 
     public init(entries: [DraftEntry], containing date: Date, calendar: Calendar) {
         let start = calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
-        let dates = (0 ..< 7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        let dates = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
         let byDay = Dictionary(grouping: entries) { calendar.startOfDay(for: $0.start) }
         let ofWeek = dates.flatMap { byDay[$0] ?? [] }
 

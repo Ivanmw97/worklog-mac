@@ -62,7 +62,8 @@ public struct WorkReport: Sendable, Equatable {
         let lastStart = calendar.startOfDay(for: query.lastDay)
         let until = calendar.date(byAdding: .day, value: 1, to: lastStart) ?? lastStart
 
-        let inRange = entries
+        let inRange =
+            entries
             .filter { $0.project == query.project && $0.start >= from && $0.start < until && minutes(of: $0) > 0 }
             .sorted { ($0.start, $0.id) < ($1.start, $1.id) }
         let included = inRange.filter { query.includesEstimates || $0.origin != .estimated }

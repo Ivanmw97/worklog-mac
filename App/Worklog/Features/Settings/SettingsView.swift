@@ -35,10 +35,11 @@ struct SettingsView: View {
     private var estimation: some View {
         Form {
             Section {
-                Stepper(value: minutes(\.maximumGapMinutes), in: 15 ... 480, step: 15) {
-                    LabeledContent("Misma sesión si pasan como máximo", value: "\(model.settings.maximumGapMinutes) min")
+                Stepper(value: minutes(\.maximumGapMinutes), in: 15...480, step: 15) {
+                    LabeledContent(
+                        "Misma sesión si pasan como máximo", value: "\(model.settings.maximumGapMinutes) min")
                 }
-                Stepper(value: minutes(\.leadMinutes), in: 0 ... 240, step: 5) {
+                Stepper(value: minutes(\.leadMinutes), in: 0...240, step: 5) {
                     LabeledContent("Tiempo antes del primer commit", value: "\(model.settings.leadMinutes) min")
                 }
             } footer: {

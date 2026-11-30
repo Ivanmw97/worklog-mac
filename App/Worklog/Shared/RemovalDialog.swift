@@ -27,7 +27,9 @@ extension View {
             }
             Button("Cancelar", role: .cancel) {}
         } message: { _ in
-            Text("Ocultar conserva las horas y se puede deshacer desde Ajustes. Borrar quita sus repos de la app y descarta las horas corregidas o añadidas. Tus carpetas y Git no se tocan.")
+            Text(
+                "Ocultar conserva las horas y se puede deshacer desde Ajustes. Borrar quita sus repos de la app y descarta las horas corregidas o añadidas. Tus carpetas y Git no se tocan."
+            )
         }
     }
 }

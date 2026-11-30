@@ -34,7 +34,7 @@ enum ReportPDF {
         let output = NSMutableData()
         var page = CGRect(origin: .zero, size: PageWriter.size)
         guard let consumer = CGDataConsumer(data: output),
-              let context = CGContext(consumer: consumer, mediaBox: &page, nil)
+            let context = CGContext(consumer: consumer, mediaBox: &page, nil)
         else { return nil }
 
         let writer = PageWriter(

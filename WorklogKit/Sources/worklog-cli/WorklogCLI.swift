@@ -35,10 +35,11 @@ struct WorklogCLI {
         }
 
         guard !paths.isEmpty else {
-            fail("""
-            Uso: worklog-cli [--email correo]... [--since AAAA-MM-DD]
-                             [--gap minutos] [--lead minutos] [--commits] repo...
-            """)
+            fail(
+                """
+                Uso: worklog-cli [--email correo]... [--since AAAA-MM-DD]
+                                 [--gap minutos] [--lead minutos] [--commits] repo...
+                """)
         }
 
         do {
@@ -82,7 +83,9 @@ struct WorklogCLI {
         let timestamp = formatter("yyyy-MM-dd HH:mm")
 
         for commit in commits {
-            print("\(timestamp.string(from: commit.authorDate))  \(repositoryName(commit))  +\(commit.insertions) -\(commit.deletions)  \(commit.subject)")
+            print(
+                "\(timestamp.string(from: commit.authorDate))  \(repositoryName(commit))  +\(commit.insertions) -\(commit.deletions)  \(commit.subject)"
+            )
         }
 
         print("\nCommits mostrados: \(commits.count)")
@@ -93,7 +96,9 @@ struct WorklogCLI {
         let time = formatter("HH:mm")
 
         for session in sessions {
-            print("\(date.string(from: session.start))  \(time.string(from: session.start))-\(time.string(from: session.end))  \(hours(session.duration))")
+            print(
+                "\(date.string(from: session.start))  \(time.string(from: session.start))-\(time.string(from: session.end))  \(hours(session.duration))"
+            )
             for block in session.blocks {
                 print("    \(block.project)  \(hours(block.duration))")
                 for commit in block.commits {

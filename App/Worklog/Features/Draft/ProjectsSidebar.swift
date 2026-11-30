@@ -33,10 +33,13 @@ struct ProjectsSidebar: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
         }
-        .alert("Cambiar nombre", isPresented: Binding(
-            get: { renamed != nil },
-            set: { if !$0 { renamed = nil } }
-        ), presenting: renamed) { key in
+        .alert(
+            "Cambiar nombre",
+            isPresented: Binding(
+                get: { renamed != nil },
+                set: { if !$0 { renamed = nil } }
+            ), presenting: renamed
+        ) { key in
             TextField("Nombre", text: $newName)
             Button("Guardar") {
                 let name = newName.trimmingCharacters(in: .whitespaces)

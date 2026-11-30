@@ -57,10 +57,12 @@ struct DraftView: View {
             // En ventanas anchas las filas no se estiran hasta ser difíciles de leer.
             .frame(maxWidth: 860, maxHeight: .infinity, alignment: .topLeading)
             .frame(maxWidth: .infinity)
-            .inspector(isPresented: Binding(
-                get: { selection != nil },
-                set: { if !$0 { selection = nil } }
-            )) {
+            .inspector(
+                isPresented: Binding(
+                    get: { selection != nil },
+                    set: { if !$0 { selection = nil } }
+                )
+            ) {
                 editor
                     .inspectorColumnWidth(min: 280, ideal: 360, max: 480)
             }
@@ -91,7 +93,7 @@ struct DraftView: View {
         model.request = nil
 
         switch request {
-        case let .entry(id):
+        case .entry(let id):
             if let entry = model.draft.entries.first(where: { $0.id == id }) {
                 show(id, startingAt: entry.start)
             }
@@ -99,7 +101,7 @@ struct DraftView: View {
             chosenMonth = monthStart(of: .now)
             project = nil
             selection = .new
-        case let .project(key):
+        case .project(let key):
             chosenMonth = monthStart(of: .now)
             project = key
             selection = nil
@@ -129,7 +131,7 @@ struct DraftView: View {
                 onClose: close
             )
             .id("new")
-        case let .some(.entry(id)):
+        case .some(.entry(let id)):
             if let entry = model.draft.entries.first(where: { $0.id == id }) {
                 EntryEditor(
                     model: model,
@@ -139,8 +141,8 @@ struct DraftView: View {
                     onSaved: show,
                     onClose: close
                 )
-                    // Si la entrada cambia al releer Git, el formulario debe empezar de nuevo.
-                    .id(entry)
+                // Si la entrada cambia al releer Git, el formulario debe empezar de nuevo.
+                .id(entry)
             } else {
                 Text("Esta entrada ya no existe.")
                     .foregroundStyle(.secondary)

@@ -8,8 +8,8 @@ enum GitLogParser {
         try output.split(separator: "\u{1e}").map { record in
             let fields = record.split(separator: "\u{1f}", omittingEmptySubsequences: false).map(String.init)
             guard fields.count == 6,
-                  let authorTime = TimeInterval(fields[2]),
-                  let committerTime = TimeInterval(fields[3])
+                let authorTime = TimeInterval(fields[2]),
+                let committerTime = TimeInterval(fields[3])
             else {
                 throw GitError.unexpectedOutput(repository: repository)
             }

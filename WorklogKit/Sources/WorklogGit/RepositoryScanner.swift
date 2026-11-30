@@ -27,11 +27,12 @@ public struct RepositoryScanner: Sendable {
         guard depth < maximumDepth else { return }
 
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey]
-        let children = (try? FileManager.default.contentsOfDirectory(
-            at: folder,
-            includingPropertiesForKeys: Array(keys),
-            options: [.skipsHiddenFiles]
-        )) ?? []
+        let children =
+            (try? FileManager.default.contentsOfDirectory(
+                at: folder,
+                includingPropertiesForKeys: Array(keys),
+                options: [.skipsHiddenFiles]
+            )) ?? []
 
         for child in children where !Self.ignoredFolders.contains(child.lastPathComponent) {
             let values = try? child.resourceValues(forKeys: keys)

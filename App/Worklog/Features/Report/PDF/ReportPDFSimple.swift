@@ -7,11 +7,13 @@ extension ReportPDF {
         let half = (PageWriter.contentWidth - 24) / 2
 
         if let path = document.visibleLogoPath, let logo = NSImage(contentsOfFile: path),
-           logo.size.width > 0, logo.size.height > 0 {
+            logo.size.width > 0, logo.size.height > 0
+        {
             let scale = min(140 / logo.size.width, 56 / logo.size.height, 1)
             let size = CGSize(width: logo.size.width * scale, height: logo.size.height * scale)
             logo.draw(
-                in: CGRect(x: PageWriter.right - size.width, y: PageWriter.margin, width: size.width, height: size.height),
+                in: CGRect(
+                    x: PageWriter.right - size.width, y: PageWriter.margin, width: size.width, height: size.height),
                 from: .zero,
                 operation: .sourceOver,
                 fraction: 1,
@@ -25,7 +27,9 @@ extension ReportPDF {
             writer.row([Cell(text(strings.disclaimer, bold: true), x: 0, width: 330)])
         }
         if document.style.showsIssueDate {
-            writer.row([Cell(text("\(strings.issued): \(day(document.issued, document))", gray: true), x: 0, width: 330)])
+            writer.row([
+                Cell(text("\(strings.issued): \(day(document.issued, document))", gray: true), x: 0, width: 330)
+            ])
         }
         writer.space(26)
 
@@ -40,7 +44,9 @@ extension ReportPDF {
         }
 
         let period = "\(day(document.firstDay, document)) – \(day(document.lastDay, document))"
-        writer.row([Cell(text("\(strings.project): \(document.projectName)", bold: true), x: 0, width: PageWriter.contentWidth)])
+        writer.row([
+            Cell(text("\(strings.project): \(document.projectName)", bold: true), x: 0, width: PageWriter.contentWidth)
+        ])
         writer.row([Cell(text("\(strings.period): \(period)"), x: 0, width: PageWriter.contentWidth)])
         writer.space(18)
     }
@@ -55,7 +61,9 @@ extension ReportPDF {
         let hoursX = PageWriter.contentWidth - amountWidth - hoursWidth
         let amountX = PageWriter.contentWidth - amountWidth
 
-        func cells(_ date: String, _ description: NSAttributedString, _ hours: String, _ amount: String, bold: Bool) -> [Cell] {
+        func cells(_ date: String, _ description: NSAttributedString, _ hours: String, _ amount: String, bold: Bool)
+            -> [Cell]
+        {
             var row = [
                 Cell(description, x: dateWidth, width: descriptionWidth),
                 Cell(text(hours, bold: bold, alignment: .right), x: hoursX, width: hoursWidth),
@@ -69,7 +77,8 @@ extension ReportPDF {
             return row
         }
 
-        let header = cells(strings.date, text(strings.description, bold: true), strings.hours, strings.amount, bold: true)
+        let header = cells(
+            strings.date, text(strings.description, bold: true), strings.hours, strings.amount, bold: true)
         writer.row(header)
         writer.rule()
         // La cabecera se repite en cada página nueva de la tabla.
@@ -83,19 +92,22 @@ extension ReportPDF {
             let paragraphs = line.note.split(separator: "\n").map(String.init)
             let first = paragraphs.first.map { "\(activity): \($0)" } ?? activity
 
-            writer.row(cells(
-                line.date.map { day($0, document) } ?? "",
-                text(first),
-                hours(line.minutes),
-                line.amount.map { money($0, document) } ?? "",
-                bold: false
-            ))
+            writer.row(
+                cells(
+                    line.date.map { day($0, document) } ?? "",
+                    text(first),
+                    hours(line.minutes),
+                    line.amount.map { money($0, document) } ?? "",
+                    bold: false
+                ))
             // Cada párrafo va aparte para que una descripción larga pueda pasar de página.
             for paragraph in paragraphs.dropFirst() {
                 writer.row([Cell(text(paragraph), x: dateWidth, width: descriptionWidth)])
             }
             for commit in line.commits {
-                writer.row([Cell(text("• \(commit)", size: 8.5, gray: true), x: dateWidth + 8, width: descriptionWidth - 8)])
+                writer.row([
+                    Cell(text("• \(commit)", size: 8.5, gray: true), x: dateWidth + 8, width: descriptionWidth - 8)
+                ])
             }
             writer.rule()
         }
@@ -114,7 +126,8 @@ extension ReportPDF {
             totals.append((strings.subtotal, money(subtotal, document), false))
             if let tax = report.tax, let percent = document.taxPercent {
                 let name = document.taxName.isEmpty ? strings.tax : document.taxName
-                totals.append(("\(name) (\(percent.formatted(.number.locale(locale(document)))) %)", money(tax, document), false))
+                totals.append(
+                    ("\(name) (\(percent.formatted(.number.locale(locale(document)))) %)", money(tax, document), false))
             }
             totals.append((strings.total, money(total, document), true))
         }
@@ -125,7 +138,9 @@ extension ReportPDF {
             let size: CGFloat = isTotal ? 13 : 10
             writer.row([
                 Cell(text(label, size: size, bold: isTotal, alignment: .right), x: 200, width: 180),
-                Cell(text(value, size: size, bold: isTotal, alignment: .right), x: 390, width: PageWriter.contentWidth - 390),
+                Cell(
+                    text(value, size: size, bold: isTotal, alignment: .right), x: 390,
+                    width: PageWriter.contentWidth - 390),
             ])
         }
     }

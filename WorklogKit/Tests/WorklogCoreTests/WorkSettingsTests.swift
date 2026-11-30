@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import WorklogCore
 
 private let base = Date(timeIntervalSince1970: 1_767_225_600)
@@ -59,7 +60,8 @@ private func grouped(_ paths: [String]) -> (WorkSettings, Project) {
     var settings = WorkSettings(repositoryPaths: ["/a"])
     let commits = [commit(0, in: "/a")]
     var book = EntryBook()
-    book.save(draft(commits, settings).entries[0], project: "/a", start: base.addingTimeInterval(-3600), end: base, note: "")
+    book.save(
+        draft(commits, settings).entries[0], project: "/a", start: base.addingTimeInterval(-3600), end: base, note: "")
 
     let project = settings.addProject(named: "Group")
     settings.updateRepository("/a") { $0.projectID = project.id }

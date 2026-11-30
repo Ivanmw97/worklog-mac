@@ -16,10 +16,13 @@ struct ReportFooter: View {
                 .font(.headline)
 
             if report.omittedEstimateMinutes > 0 {
-                warning("Quedan fuera \(TimeInterval(report.omittedEstimateMinutes * 60).hoursText) estimadas sin revisar.")
+                warning(
+                    "Quedan fuera \(TimeInterval(report.omittedEstimateMinutes * 60).hoursText) estimadas sin revisar.")
             }
             if report.overlappingEntries > 0 {
-                warning("Entradas que coinciden con otras: \(report.overlappingEntries). Revísalas para no contar un rato dos veces.")
+                warning(
+                    "Entradas que coinciden con otras: \(report.overlappingEntries). Revísalas para no contar un rato dos veces."
+                )
             }
             if viewModel.needsRate {
                 warning("Escribe la tarifa para crear la proforma.")
@@ -30,11 +33,15 @@ struct ReportFooter: View {
             }
 
             HStack(spacing: 10) {
-                Button { export(.pdf, document) } label: {
+                Button {
+                    export(.pdf, document)
+                } label: {
                     Text("Guardar PDF…").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                Button { export(.csv, document) } label: {
+                Button {
+                    export(.csv, document)
+                } label: {
                     Text("Guardar CSV…").frame(maxWidth: .infinity)
                 }
             }

@@ -173,7 +173,7 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     /// Las horas guardan la ruta del repo, así que agrupar o desagrupar no las reescribe.
     public func key(for reference: String) -> String {
         guard let repository = repositories.first(where: { $0.path == reference }),
-              let owner = project(of: repository)
+            let owner = project(of: repository)
         else { return reference }
         return owner.key
     }

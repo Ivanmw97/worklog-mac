@@ -40,7 +40,8 @@ public enum ReportCSV {
         }
 
         // La marca inicial hace que Excel lea bien las tildes.
-        return "\u{FEFF}" + ([header] + rows)
+        return "\u{FEFF}"
+            + ([header] + rows)
             .map { $0.map(escaped).joined(separator: separator) }
             .joined(separator: "\r\n") + "\r\n"
     }

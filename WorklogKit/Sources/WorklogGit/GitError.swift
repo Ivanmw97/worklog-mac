@@ -6,9 +6,9 @@ public enum GitError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case let .commandFailed(repository, message):
+        case .commandFailed(let repository, let message):
             "Git falló en \(repository): \(message)"
-        case let .unexpectedOutput(repository):
+        case .unexpectedOutput(let repository):
             "Salida de Git no reconocida en \(repository)"
         }
     }

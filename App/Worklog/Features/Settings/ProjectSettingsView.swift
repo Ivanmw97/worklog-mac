@@ -117,9 +117,10 @@ struct ProjectSettingsView: View {
                     get: { editableName(of: key) },
                     set: { value in model.update { $0.rename(key, to: value) } }
                 ),
-                prompt: Text(model.settings.repository(at: key) == nil
-                    ? "Nombre del proyecto"
-                    : model.settings.defaultName(of: key))
+                prompt: Text(
+                    model.settings.repository(at: key) == nil
+                        ? "Nombre del proyecto"
+                        : model.settings.defaultName(of: key))
             )
             .labelsHidden()
             .textFieldStyle(.roundedBorder)
@@ -158,7 +159,7 @@ struct ProjectSettingsView: View {
                 prompt: Text("Nombre y datos"),
                 axis: .vertical
             )
-            .lineLimit(2 ... 6)
+            .lineLimit(2...6)
         } header: {
             Text("Informes y proformas")
         } footer: {
@@ -178,12 +179,14 @@ struct ProjectSettingsView: View {
         Section {
             ForEach(model.settings.repositories(in: project)) { repository in
                 HStack {
-                    Toggle(isOn: Binding(
-                        get: { repository.isIncluded },
-                        set: { included in
-                            model.update { $0.updateRepository(repository.path) { $0.isIncluded = included } }
-                        }
-                    )) {
+                    Toggle(
+                        isOn: Binding(
+                            get: { repository.isIncluded },
+                            set: { included in
+                                model.update { $0.updateRepository(repository.path) { $0.isIncluded = included } }
+                            }
+                        )
+                    ) {
                         Text(model.name(of: repository.path))
                         path(repository.path)
                     }

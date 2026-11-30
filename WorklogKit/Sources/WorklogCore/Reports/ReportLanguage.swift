@@ -30,7 +30,9 @@ public struct ReportStrings: Sendable {
 public enum ReportLanguage: String, Codable, Sendable, CaseIterable {
     case spanish, english, french, portuguese, italian
 
-    public static let commonActivities = ["Desarrollo", "Investigación", "Diseño", "Reunión", "Documentación", "Pruebas"]
+    public static let commonActivities = [
+        "Desarrollo", "Investigación", "Diseño", "Reunión", "Documentación", "Pruebas",
+    ]
 
     public var localeIdentifier: String {
         switch self {

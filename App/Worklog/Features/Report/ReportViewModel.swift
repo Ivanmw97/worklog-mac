@@ -216,12 +216,13 @@ final class ReportViewModel {
         case .pdf:
             data = ReportPDF.data(for: document)
         case .csv:
-            data = Data(ReportCSV.text(
-                for: document.report,
-                projectName: document.projectName,
-                language: document.language,
-                calendar: .current
-            ).utf8)
+            data = Data(
+                ReportCSV.text(
+                    for: document.report,
+                    projectName: document.projectName,
+                    language: document.language,
+                    calendar: .current
+                ).utf8)
         }
 
         do {

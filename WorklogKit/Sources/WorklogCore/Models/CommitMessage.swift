@@ -5,7 +5,8 @@ public struct CommitMessage: Sendable, Equatable {
     public let summary: String
 
     public init(subject: String) {
-        let pattern = /^(?:#(?<ticket>[A-Za-z0-9\-]+)\s+)?(?<type>[A-Za-z]+)(?:\((?<scope>[^)]*)\))?!?:\s*(?<summary>.+)$/
+        let pattern =
+            /^(?:#(?<ticket>[A-Za-z0-9\-]+)\s+)?(?<type>[A-Za-z]+)(?:\((?<scope>[^)]*)\))?!?:\s*(?<summary>.+)$/
 
         guard let match = subject.wholeMatch(of: pattern) else {
             ticket = nil

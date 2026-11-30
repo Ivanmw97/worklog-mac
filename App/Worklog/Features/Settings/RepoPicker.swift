@@ -30,21 +30,26 @@ struct RepoPicker: View {
             }
 
             if found.isEmpty {
-                Text(hasSearched
-                    ? "No hay repos Git en esa carpeta."
-                    : "Elige una carpeta, por ejemplo Dev. Se buscan los repos que tenga dentro.")
-                    .foregroundStyle(.secondary)
+                Text(
+                    hasSearched
+                        ? "No hay repos Git en esa carpeta."
+                        : "Elige una carpeta, por ejemplo Dev. Se buscan los repos que tenga dentro."
+                )
+                .foregroundStyle(.secondary)
                 Spacer()
             } else {
                 List(found, id: \.self) { path in
-                    Toggle(isOn: Binding(
-                        get: { isAdded(path) },
-                        set: { setAdded(path, $0) }
-                    )) {
+                    Toggle(
+                        isOn: Binding(
+                            get: { isAdded(path) },
+                            set: { setAdded(path, $0) }
+                        )
+                    ) {
                         VStack(alignment: .leading) {
-                            Text(isAdded(path) && !addedHere.contains(path)
-                                ? "\(URL(fileURLWithPath: path).lastPathComponent) · ya añadido"
-                                : URL(fileURLWithPath: path).lastPathComponent)
+                            Text(
+                                isAdded(path) && !addedHere.contains(path)
+                                    ? "\(URL(fileURLWithPath: path).lastPathComponent) · ya añadido"
+                                    : URL(fileURLWithPath: path).lastPathComponent)
                             Text(path)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -62,7 +67,7 @@ struct RepoPicker: View {
             allowedContentTypes: [.folder],
             allowsMultipleSelection: true
         ) { result in
-            if case let .success(urls) = result {
+            if case .success(let urls) = result {
                 search(urls)
             }
         }

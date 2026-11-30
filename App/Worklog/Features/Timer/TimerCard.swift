@@ -186,7 +186,7 @@ struct TimerCard: View {
             guard let result = model.stopTimer() else { return }
             note = ""
             isConfirmingDiscard = false
-            if case let .saved(id, _, _) = result {
+            if case .saved(let id, _, _) = result {
                 onStop?(id)
             }
         } label: {
@@ -200,7 +200,7 @@ struct TimerCard: View {
     @ViewBuilder
     private var notice: some View {
         switch model.timerNotice {
-        case let .saved(id, project, duration):
+        case .saved(let id, let project, let duration):
             HStack {
                 Label(
                     "Guardado: \(duration.hoursText) en \(model.name(of: model.settings.key(for: project)))",

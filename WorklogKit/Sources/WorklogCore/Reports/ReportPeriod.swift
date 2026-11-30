@@ -20,7 +20,7 @@ public enum ReportPeriod: Sendable, Hashable, CaseIterable {
     public static func days(inMonthOf month: Date, now: Date, calendar: Calendar) -> ClosedRange<Date>? {
         guard let interval = calendar.dateInterval(of: .month, for: month) else { return nil }
         let isCurrent = now >= interval.start && now < interval.end
-        return interval.start ... (isCurrent ? now : interval.end.addingTimeInterval(-1))
+        return interval.start...(isCurrent ? now : interval.end.addingTimeInterval(-1))
     }
 
     public static func matching(firstDay: Date, lastDay: Date, now: Date, calendar: Calendar) -> ReportPeriod {

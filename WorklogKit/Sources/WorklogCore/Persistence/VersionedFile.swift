@@ -5,7 +5,7 @@ public enum StoreError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case let .unsupportedVersion(version):
+        case .unsupportedVersion(let version):
             "El archivo es de una versión no compatible (\(version))."
         }
     }

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import WorklogCore
+
 @testable import WorklogGit
 
 private struct TemporaryRepository {

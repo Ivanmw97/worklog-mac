@@ -114,9 +114,11 @@ struct MenuSummary: View {
                 VStack(alignment: .leading) {
                     Text("Lo último: \(model.name(of: latest.project))")
                         .lineLimit(1)
-                    Text("\(latest.start.formatted(.dateTime.weekday(.wide).day().month())) · \(latest.duration.hoursText)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        "\(latest.start.formatted(.dateTime.weekday(.wide).day().month())) · \(latest.duration.hoursText)"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
                 Spacer()
             }

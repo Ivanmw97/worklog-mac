@@ -24,7 +24,8 @@ public enum DraftBuilder {
             entry(from: $0, project: settings.key(for: $0.project), commitsByKey: commitsByKey)
         }
         // Un cronómetro borrado deja de cubrir su tiempo y la estimación vuelve.
-        let timed = saved
+        let timed =
+            saved
             .filter { entry in entry.isTimed && !active.contains { $0.isHidden && $0.id == entry.storedID } }
             .sorted(by: chronologically)
 
@@ -66,21 +67,22 @@ public enum DraftBuilder {
 
         func closeRun() {
             guard let first = run.first, let last = run.last else { return }
-            entries.append(DraftEntry(
-                id: "estimated-\(first.fingerprint)",
-                storedID: nil,
-                origin: .estimated,
-                project: block.project,
-                reference: first.repository,
-                start: min(runStart, last.authorDate),
-                end: last.authorDate,
-                activity: "",
-                note: "",
-                commits: run,
-                commitKeys: run.map(\.fingerprint),
-                // Solo cuando el inicio es una suposición; en mitad de una sesión ya está medido.
-                warnings: opensSession && runStart == block.start && startsWithBurst(run) ? [.commitBurst] : []
-            ))
+            entries.append(
+                DraftEntry(
+                    id: "estimated-\(first.fingerprint)",
+                    storedID: nil,
+                    origin: .estimated,
+                    project: block.project,
+                    reference: first.repository,
+                    start: min(runStart, last.authorDate),
+                    end: last.authorDate,
+                    activity: "",
+                    note: "",
+                    commits: run,
+                    commitKeys: run.map(\.fingerprint),
+                    // Solo cuando el inicio es una suposición; en mitad de una sesión ya está medido.
+                    warnings: opensSession && runStart == block.start && startsWithBurst(run) ? [.commitBurst] : []
+                ))
             run = []
         }
 

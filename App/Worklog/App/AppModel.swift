@@ -59,13 +59,15 @@ final class AppModel {
             }
         } catch {
             settings = WorkSettings(hasCompletedSetup: true)
-            failures.append("No se pudieron leer tus ajustes en \(settingsStore.url.path): \(error.localizedDescription)")
+            failures.append(
+                "No se pudieron leer tus ajustes en \(settingsStore.url.path): \(error.localizedDescription)")
         }
 
         do {
             book = try store.load()
         } catch {
-            failures.append("No se pudieron leer tus horas guardadas en \(store.url.path): \(error.localizedDescription)")
+            failures.append(
+                "No se pudieron leer tus horas guardadas en \(store.url.path): \(error.localizedDescription)")
         }
 
         do {

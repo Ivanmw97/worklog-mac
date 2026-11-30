@@ -14,11 +14,13 @@ extension ReportPDF {
         var logoHeight: CGFloat = 0
 
         if let path = document.visibleLogoPath, let logo = NSImage(contentsOfFile: path),
-           logo.size.width > 0, logo.size.height > 0 {
+            logo.size.width > 0, logo.size.height > 0
+        {
             let scale = min(140 / logo.size.width, 56 / logo.size.height, 1)
             let size = CGSize(width: logo.size.width * scale, height: logo.size.height * scale)
             logo.draw(
-                in: CGRect(x: PageWriter.right - size.width, y: PageWriter.margin, width: size.width, height: size.height),
+                in: CGRect(
+                    x: PageWriter.right - size.width, y: PageWriter.margin, width: size.width, height: size.height),
                 from: .zero,
                 operation: .sourceOver,
                 fraction: 1,
@@ -78,7 +80,9 @@ extension ReportPDF {
         let height: CGFloat = titleHeight + valueHeight + 24
 
         writer.keepTogether(height: height)
-        writer.box(x: 0, size: CGSize(width: PageWriter.contentWidth, height: height), fill: NSColor(document.style.color.tint).cgColor)
+        writer.box(
+            x: 0, size: CGSize(width: PageWriter.contentWidth, height: height),
+            fill: NSColor(document.style.color.tint).cgColor)
         for cell in titles {
             writer.place(cell, dy: 10)
         }
@@ -129,7 +133,8 @@ extension ReportPDF {
                 title.append(Cell(classicText(shown, color: Palette.muted), x: 0, width: dateWidth))
             }
             if document.showsLineAmounts, let amount = line.amount {
-                title.append(Cell(classicText(money(amount, document), alignment: .right), x: amountX, width: amountWidth))
+                title.append(
+                    Cell(classicText(money(amount, document), alignment: .right), x: amountX, width: amountWidth))
             }
             let details = paragraphs.map {
                 Cell(classicText($0, color: Palette.muted), x: dateWidth, width: descriptionWidth)
@@ -171,7 +176,8 @@ extension ReportPDF {
             rows.append((strings.subtotal, money(subtotal, document)))
             if let tax = report.tax, let percent = document.taxPercent {
                 let name = document.taxName.isEmpty ? strings.tax : document.taxName
-                rows.append(("\(name) (\(percent.formatted(.number.locale(locale(document)))) %)", money(tax, document)))
+                rows.append(
+                    ("\(name) (\(percent.formatted(.number.locale(locale(document)))) %)", money(tax, document)))
             }
             highlighted = (strings.total, money(total, document))
         }

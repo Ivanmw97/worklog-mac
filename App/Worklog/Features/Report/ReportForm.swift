@@ -42,10 +42,12 @@ struct ReportForm: View {
             }
         }
         Section {
-            SegmentedBar(title: "Detalle", selection: $viewModel.detail, segments: [
-                Segment("Cada entrada", ReportDetail.entries),
-                Segment("Por tipo de trabajo", ReportDetail.activities),
-            ])
+            SegmentedBar(
+                title: "Detalle", selection: $viewModel.detail,
+                segments: [
+                    Segment("Cada entrada", ReportDetail.entries),
+                    Segment("Por tipo de trabajo", ReportDetail.activities),
+                ])
         } header: {
             Text("Detalle")
         } footer: {
@@ -57,7 +59,7 @@ struct ReportForm: View {
     private var clientSection: some View {
         Section("Cliente") {
             TextField("Cliente", text: $viewModel.client, prompt: Text("Nombre y datos"), axis: .vertical)
-                .lineLimit(2 ... 6)
+                .lineLimit(2...6)
             if viewModel.kind == .proforma {
                 DecimalField("Tarifa por hora", prompt: "Obligatoria", value: $viewModel.rate)
                     .id("rate-\(viewModel.loads)")
@@ -98,7 +100,9 @@ struct ReportForm: View {
                 action: { viewModel.rememberDefaults() }
             )
             .disabled(!viewModel.differsFromDefaults || !viewModel.model.canEdit)
-            Button(viewModel.model.settings.billingOrDefault.issuer.isEmpty ? "Añadir tus datos…" : "Cambiar tus datos…") {
+            Button(
+                viewModel.model.settings.billingOrDefault.issuer.isEmpty ? "Añadir tus datos…" : "Cambiar tus datos…"
+            ) {
                 openWindow(id: SettingsView.windowID)
             }
             .buttonStyle(.link)

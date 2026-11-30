@@ -1,10 +1,13 @@
 import Foundation
 import Testing
+
 @testable import WorklogCore
 
 private let start = Date(timeIntervalSince1970: 1_767_225_600)
 
-private func commit(_ hash: String, in repository: String, by email: String = "me@example.com", minute: Int = 0) -> Commit {
+private func commit(_ hash: String, in repository: String, by email: String = "me@example.com", minute: Int = 0)
+    -> Commit
+{
     let date = start.addingTimeInterval(TimeInterval(minute * 60))
     return Commit(
         hash: hash,

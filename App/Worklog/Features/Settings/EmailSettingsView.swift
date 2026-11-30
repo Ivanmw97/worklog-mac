@@ -13,10 +13,12 @@ struct EmailSettingsView: View {
                 }
 
                 ForEach(emails, id: \.self) { email in
-                    Toggle(isOn: Binding(
-                        get: { model.settings.emails.contains(email) },
-                        set: { setSelected(email, $0) }
-                    )) {
+                    Toggle(
+                        isOn: Binding(
+                            get: { model.settings.emails.contains(email) },
+                            set: { setSelected(email, $0) }
+                        )
+                    ) {
                         Text(email)
                         Text("Commits: \(model.authors.first { $0.email == email }?.commitCount ?? 0)")
                     }

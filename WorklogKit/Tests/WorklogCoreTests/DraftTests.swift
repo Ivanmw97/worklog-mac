@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import WorklogCore
 
 private func date(_ minute: Int) -> Date {
@@ -157,7 +158,8 @@ private func draft(_ commits: [Commit], _ book: EntryBook = EntryBook()) -> Draf
 }
 
 @Test func hoursSavedBeforeKindsOfWorkStillLoad() throws {
-    let json = #"{"id":"6F1C2B8E-1111-4222-8333-944455556666","project":"app","start":0,"end":60,"note":"","commitKeys":[],"isHidden":false,"isUntouched":false,"modifiedAt":0}"#
+    let json =
+        #"{"id":"6F1C2B8E-1111-4222-8333-944455556666","project":"app","start":0,"end":60,"note":"","commitKeys":[],"isHidden":false,"isUntouched":false,"modifiedAt":0}"#
 
     let entry = try JSONDecoder().decode(StoredEntry.self, from: Data(json.utf8))
 
