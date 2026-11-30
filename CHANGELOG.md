@@ -2,6 +2,8 @@
 
 Todos los cambios importantes de Worklog se anotan aquí.
 
+## [Sin publicar]
+
 ## [0.1.0] - 2026-11-30
 
 Primera versión, solo para macOS.

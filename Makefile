@@ -12,7 +12,7 @@ XCODEBUILD := xcodebuild -project $(PROJECT) -scheme Worklog -destination 'platf
 	-derivedDataPath $(DERIVED) -quiet
 
 .DEFAULT_GOAL := help
-.PHONY: help test test-core test-app build run demo install screenshots format format-check clean
+.PHONY: help test test-core test-app build run demo install screenshots format format-check version clean
 
 help: ## Muestra esta ayuda
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "  make %-14s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -56,6 +56,9 @@ format: ## Formatea el código con swift format
 
 format-check: ## Avisa de lo que no cumple el formato
 	swift format lint --recursive --parallel $(SWIFT_SOURCES)
+
+version: ## Sube la versión: make version V=0.2.0
+	@python3 scripts/version.py '$(V)'
 
 clean: ## Borra los archivos de compilación
 	rm -rf $(DERIVED) $(DEMO) WorklogKit/.build test-output.txt app-test-output.txt build-output.txt

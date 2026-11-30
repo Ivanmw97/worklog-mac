@@ -91,6 +91,7 @@ WorklogKit/Sources/
 - **[Cómo funciona](docs/funcionamiento.md):** proyectos, horas a mano, cronómetro, menú e informes.
 - **[Estimación de horas](docs/estimacion.md):** sesiones, márgenes, qué se lee, correcciones y avisos.
 - **[Cambios](CHANGELOG.md):** qué incluye cada versión.
+- **[Ramas y versiones](docs/versiones.md):** cómo se trabaja en `develop` y se publica en `main`.
 
 ## Estado
 
