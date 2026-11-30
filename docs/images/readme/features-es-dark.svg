@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="476" viewBox="0 0 840 476" role="img" aria-label="Borrador automático: Lee tus repos Git locales y estima en qué has trabajado y cuánto tiempo.. Tú tienes la última palabra: Cada estimación se puede revisar, corregir o borrar.. Cronómetro y horas a mano: Para investigación, reuniones y trabajo que no deja commits.. En la barra de menús: Las horas de hoy y de la semana, siempre a la vista.. Proyectos: Agrupa varios repos en un mismo proyecto, con su tarifa y su cliente.. Informes y proformas: PDF en dos diseños, con color, logo y cinco idiomas. También CSV.">
+<rect x="0.5" y="0.5" width="411" height="147" rx="12" fill="#141416" stroke="#26262A"/>
+<g transform="translate(24 22)" fill="none" stroke="#0A84FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="7" r="2.5"/><path d="M6 7.500v9M18 9.500c0 5-6 4-11 7"/></g>
+<text x="24" y="80" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#F5F5F7" >Borrador automático</text>
+<text x="24" y="106" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >Lee tus repos Git locales y estima en qué</text>
+<text x="24" y="126" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >has trabajado y cuánto tiempo.</text>
+<rect x="428.5" y="0.5" width="411" height="147" rx="12" fill="#141416" stroke="#26262A"/>
+<g transform="translate(452 22)" fill="none" stroke="#0A84FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9M17 6h4M3 12h3M11 12h10M3 18h11M19 18h2"/><circle cx="14.500" cy="6" r="2.5"/><circle cx="8.500" cy="12" r="2.5"/><circle cx="16.500" cy="18" r="2.5"/></g>
+<text x="452" y="80" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#F5F5F7" >Tú tienes la última palabra</text>
+<text x="452" y="106" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >Cada estimación se puede revisar,</text>
+<text x="452" y="126" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >corregir o borrar.</text>
+<rect x="0.5" y="164.5" width="411" height="147" rx="12" fill="#141416" stroke="#26262A"/>
+<g transform="translate(24 186)" fill="none" stroke="#0A84FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.500" r="8"/><path d="M12 9.500v4l2.500 2M9.500 2.500h5M12 2.500v3"/></g>
+<text x="24" y="244" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#F5F5F7" >Cronómetro y horas a mano</text>
+<text x="24" y="270" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >Para investigación, reuniones y trabajo</text>
+<text x="24" y="290" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >que no deja commits.</text>
+<rect x="428.5" y="164.5" width="411" height="147" rx="12" fill="#141416" stroke="#26262A"/>
+<g transform="translate(452 186)" fill="none" stroke="#0A84FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 16.500v-2.500M12 16.500v-4.500M16 16.500v-3.500"/></g>
+<text x="452" y="244" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#F5F5F7" >En la barra de menús</text>
+<text x="452" y="270" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >Las horas de hoy y de la semana,</text>
+<text x="452" y="290" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >siempre a la vista.</text>
+<rect x="0.5" y="328.5" width="411" height="147" rx="12" fill="#141416" stroke="#26262A"/>
+<g transform="translate(24 350)" fill="none" stroke="#0A84FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.500h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g>
+<text x="24" y="408" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#F5F5F7" >Proyectos</text>
+<text x="24" y="434" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >Agrupa varios repos en un mismo</text>
+<text x="24" y="454" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >proyecto, con su tarifa y su cliente.</text>
+<rect x="428.5" y="328.5" width="411" height="147" rx="12" fill="#141416" stroke="#26262A"/>
+<g transform="translate(452 350)" fill="none" stroke="#0A84FF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M8.500 13h7M8.500 16.500h7"/></g>
+<text x="452" y="408" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" fill="#F5F5F7" >Informes y proformas</text>
+<text x="452" y="434" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >PDF en dos diseños, con color, logo</text>
+<text x="452" y="454" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="400" fill="#8E8E93" >y cinco idiomas. También CSV.</text>
+</svg>
