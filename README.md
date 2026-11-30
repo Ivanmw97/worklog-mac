@@ -15,11 +15,35 @@ App nativa para macOS · *nombre provisional*
 ![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0A84FF)
 [![Licencia propietaria](https://img.shields.io/badge/licencia-propietaria-8A2BE2)](LICENSE)
 
-[Qué hace](#-qué-hace) · [Puesta en marcha](#-puesta-en-marcha) · [Arquitectura](#-arquitectura) · [Documentación](#-documentación)
+[Capturas](#-capturas) · [Qué hace](#-qué-hace) · [Puesta en marcha](#-puesta-en-marcha) · [Arquitectura](#-arquitectura) · [Documentación](#-documentación)
 
 </div>
 
 ---
+
+## 📸 Capturas
+
+<div align="center">
+
+<img src="docs/images/borrador.png" width="900" alt="Borrador de horas con el editor abierto">
+
+<br><br>
+
+<img src="docs/images/menu.png" width="300" alt="Resumen en la barra de menús">
+
+<br><br>
+
+<img src="docs/images/informe.png" width="800" alt="Generador de proformas con vista previa">
+
+<br><br>
+
+<img src="docs/images/ajustes.png" width="600" alt="Ajustes de un proyecto">
+
+<br>
+
+<sub>Datos inventados: son los de <code>make demo</code>.</sub>
+
+</div>
 
 ## ✨ Qué hace
 
@@ -71,7 +95,7 @@ En Xcode, elige el esquema **Worklog** y pulsa <kbd>⌘</kbd> <kbd>R</kbd>. La p
 | `make test` | Pruebas del paquete y de la app |
 | `make install` | Compila en modo Release y la copia en Aplicaciones |
 | `make format` | Formatea el código con `swift format` |
-| `make screenshot NAME=…` | Guarda la captura de una ventana en `docs/images/` |
+| `make screenshots` | Genera las capturas de `docs/images/` con los datos de la demo |
 
 `make` sin nada más muestra todas las órdenes.
 

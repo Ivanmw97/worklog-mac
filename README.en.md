@@ -22,6 +22,30 @@ Native macOS app · *working name*
 > [!NOTE]
 > The app's interface is currently in Spanish only. Reports can be exported in Spanish, English, French, Portuguese or Italian.
 
+## 📸 Screenshots
+
+<div align="center">
+
+<img src="docs/images/borrador.png" width="900" alt="Draft of hours with the editor open">
+
+<br><br>
+
+<img src="docs/images/menu.png" width="300" alt="Menu bar summary">
+
+<br><br>
+
+<img src="docs/images/informe.png" width="800" alt="Pro forma builder with preview">
+
+<br><br>
+
+<img src="docs/images/ajustes.png" width="600" alt="Project settings">
+
+<br>
+
+<sub>Made-up data from <code>make demo</code>.</sub>
+
+</div>
+
 ## ✨ Features
 
 | | |
@@ -55,6 +79,7 @@ Requires macOS 14 or later, Xcode 16 or later and Git.
 | `make test` | Runs the package and app tests |
 | `make install` | Builds in Release mode and copies the app to Applications |
 | `make format` | Formats the code with `swift format` |
+| `make screenshots` | Generates the images in `docs/images/` from the demo data |
 
 ## 🧱 Architecture
 

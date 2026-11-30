@@ -18,6 +18,7 @@ struct WorklogApp: App {
         Window("Borrador de horas", id: DraftView.windowID) {
             DraftView(model: model)
                 .frame(minWidth: 680, minHeight: 460)
+                .screenshotTour(model)
         }
         .defaultSize(width: 1100, height: 700)
 

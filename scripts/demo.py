@@ -39,6 +39,10 @@ MANUAL = [
     (8, 12, 60, "Aurora", "Reunión", "Revisión del alcance con el cliente"),
     (5, 17, 90, "nimbus-ios", "Investigación", "Comparar librerías de mapas"),
     (1, 16, 75, "Aurora", "Diseño", "Boceto del perfil de usuario"),
+    (14, 12, 45, "Aurora", "Reunión", "Planificación de la quincena"),
+    (6, 16, 120, "Aurora", "Pruebas", "Repaso del panel semanal"),
+    (4, 9, 60, "Aurora", "Documentación", "Guía de acceso y permisos"),
+    (1, 12, 90, "Aurora", "Desarrollo", "Ajustes tras la revisión"),
 ]
 
 
