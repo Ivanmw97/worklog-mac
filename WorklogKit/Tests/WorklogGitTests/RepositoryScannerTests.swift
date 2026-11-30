@@ -19,15 +19,15 @@ private func relative(_ paths: [String], to root: URL) -> [String] {
 
 @Test func findsNestedRepositoriesAndSkipsDependencies() throws {
     let root = try makeTree([
-        "delyo/app/.git",
-        "delyo/app/packages/inner/.git",
-        "delyo/releases",
+        "acme/app/.git",
+        "acme/app/packages/inner/.git",
+        "acme/releases",
         "web/node_modules/dependency/.git",
         ".hidden/repo/.git",
     ])
     defer { try? FileManager.default.removeItem(at: root) }
 
-    #expect(relative(RepositoryScanner().repositories(in: root), to: root) == ["/delyo/app"])
+    #expect(relative(RepositoryScanner().repositories(in: root), to: root) == ["/acme/app"])
 }
 
 @Test func aChosenRepositoryAndTheDepthLimitAreRespected() throws {

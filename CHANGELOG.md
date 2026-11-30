@@ -1,0 +1,26 @@
+# Cambios
+
+Todos los cambios importantes de Worklog se anotan aquí.
+
+## [0.1.0] - 2026-11-30
+
+Primera versión, solo para macOS.
+
+### Incluye
+
+- Borrador de horas estimado a partir de los commits de repos Git locales.
+- Revisión de cada estimación: corregir, ocultar o volver a lo estimado.
+- Horas a mano, tipos de trabajo y cronómetro.
+- Proyectos que agrupan varios repos, también ocultos o sin repos.
+- Panel en la barra de menús con las horas de hoy y de la semana.
+- Informe de horas y proforma en PDF, con dos diseños, color, logo y cinco idiomas.
+- Exportación a CSV.
+- Datos guardados solo en el Mac, sin código de red.
+
+### Limitaciones conocidas
+
+- La app no está firmada con un certificado de Apple ni notarizada.
+- La ventana del informe no vuelve a leer la moneda y el impuesto por defecto hasta que se reabre.
+- Las traducciones de los informes no las ha revisado un hablante nativo.
+
+[0.1.0]: https://github.com/Ivanmw97/worklog-mac/releases/tag/v0.1.0

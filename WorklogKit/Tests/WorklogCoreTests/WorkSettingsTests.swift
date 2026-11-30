@@ -33,16 +33,16 @@ private func grouped(_ paths: [String]) -> (WorkSettings, Project) {
 }
 
 @Test func namesCanBeChangedAndGenericFoldersShowTheirParent() {
-    var settings = WorkSettings(repositoryPaths: ["/dev/delyo/app", "/dev/apps/ClipNest"])
+    var settings = WorkSettings(repositoryPaths: ["/dev/acme/app", "/dev/apps/ClipNest"])
 
-    #expect(settings.name(of: "/dev/delyo/app") == "delyo/app")
+    #expect(settings.name(of: "/dev/acme/app") == "acme/app")
     #expect(settings.name(of: "/dev/apps/ClipNest") == "ClipNest")
 
-    settings.updateRepository("/dev/delyo/app") { $0.customName = "Delyo" }
-    #expect(settings.name(of: "/dev/delyo/app") == "Delyo")
+    settings.updateRepository("/dev/acme/app") { $0.customName = "Acme" }
+    #expect(settings.name(of: "/dev/acme/app") == "Acme")
 
-    settings.updateRepository("/dev/delyo/app") { $0.customName = "  " }
-    #expect(settings.name(of: "/dev/delyo/app") == "delyo/app")
+    settings.updateRepository("/dev/acme/app") { $0.customName = "  " }
+    #expect(settings.name(of: "/dev/acme/app") == "acme/app")
 }
 
 @Test func repositoriesOfAProjectShareOneRow() {
@@ -177,12 +177,12 @@ private func grouped(_ paths: [String]) -> (WorkSettings, Project) {
 
 @Test func anyRowCanBeRenamed() {
     var (settings, project) = grouped(["/a"])
-    settings.add(paths: ["/dev/delyo/app"])
+    settings.add(paths: ["/dev/acme/app"])
 
     settings.rename(project.key, to: "My project")
-    settings.rename("/dev/delyo/app", to: "Delyo")
+    settings.rename("/dev/acme/app", to: "Acme")
 
-    #expect(settings.keys.map { settings.name(of: $0) } == ["My project", "Delyo"])
+    #expect(settings.keys.map { settings.name(of: $0) } == ["My project", "Acme"])
 }
 
 @Test func projectsSavedWithoutTheHiddenFlagStillLoad() throws {
