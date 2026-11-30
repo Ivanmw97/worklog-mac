@@ -9,7 +9,8 @@ public struct GitRepositoryReader: Sendable {
     }
 
     public func commits(at repository: URL) throws -> [Commit] {
-        let path = repository.standardizedFileURL.path
+        // Sin normalizar: los ajustes buscan cada commit por esta ruta y macOS puede quitarle «/private».
+        let path = repository.path
         _ = try run(["rev-parse", "--git-dir"], in: path)
 
         var arguments = [

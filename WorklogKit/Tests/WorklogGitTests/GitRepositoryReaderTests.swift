@@ -124,3 +124,15 @@ private struct TemporaryRepository {
     #expect(result.commits.map(\.subject) == ["feat: base"])
     #expect(result.errors.count == 1)
 }
+
+@Test func commitsKeepThePathThatWasAsked() throws {
+    let repository = try TemporaryRepository()
+    defer { repository.remove() }
+    try repository.commit("a.txt", "one\n", message: "feat: base", date: "1767225600 +0000")
+
+    // La carpeta temporal cuelga de /var, que en realidad es /private/var.
+    let asked = "/private" + repository.url.path
+    let result = GitRepositoryReader().read([asked])
+
+    #expect(result.commits.map(\.repository) == [asked])
+}
