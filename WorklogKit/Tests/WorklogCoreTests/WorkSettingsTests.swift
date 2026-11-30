@@ -34,10 +34,10 @@ private func grouped(_ paths: [String]) -> (WorkSettings, Project) {
 }
 
 @Test func namesCanBeChangedAndGenericFoldersShowTheirParent() {
-    var settings = WorkSettings(repositoryPaths: ["/dev/acme/app", "/dev/apps/ClipNest"])
+    var settings = WorkSettings(repositoryPaths: ["/dev/acme/app", "/dev/apps/DemoApp"])
 
     #expect(settings.name(of: "/dev/acme/app") == "acme/app")
-    #expect(settings.name(of: "/dev/apps/ClipNest") == "ClipNest")
+    #expect(settings.name(of: "/dev/apps/DemoApp") == "DemoApp")
 
     settings.updateRepository("/dev/acme/app") { $0.customName = "Acme" }
     #expect(settings.name(of: "/dev/acme/app") == "Acme")
