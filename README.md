@@ -13,6 +13,8 @@
 
 <img src="docs/images/borrador.png" width="840" alt="Borrador de horas con el editor abierto">
 
+<img src="docs/images/reuniones.png" width="840" alt="Semana de reuniones con cada una en el color de su proyecto">
+
 </div>
 
 ## Funciones
@@ -25,6 +27,8 @@
 </picture>
 
 </div>
+
+**Nuevo en 0.2.0:** reuniones desde tu calendario, fuentes de actividad opcionales, carpetas raíz con todos sus repos y filtro por día.
 
 Las horas estimadas son un **borrador** que tú revisas. La proforma **no es una factura**.
 
@@ -46,7 +50,7 @@ Las horas estimadas son un **borrador** que tú revisas. La proforma **no es una
 
 ## Privacidad
 
-Tus datos se quedan en tu Mac.
+Hoy Worklog funciona sin cuenta y tus datos se quedan en tu Mac. Está previsto añadir una cuenta opcional para usarlo también desde la web, el móvil o Windows; sin ella seguirá funcionando igual.
 
 - La app no tiene código de red ni dependencias externas, y no sube tu código.
 - Las fuentes de actividad vienen desactivadas y se activan en Ajustes › Estimación. Solo se usan la hora y la carpeta:
@@ -107,15 +111,16 @@ WorklogKit/Sources/
 
 ## Estado
 
-Worklog es un nombre provisional. La primera versión es **solo para macOS**, con Git local. No usa sandbox y no está en la Mac App Store.
+Worklog es un nombre provisional. Hoy la app es para macOS y lee los repos Git de tu equipo. No usa sandbox y no está en la Mac App Store.
 
 Posibles siguientes pasos:
 
 - [Abrir al iniciar sesión](https://github.com/Ivanmw97/worklog-mac/issues/1)
 - [Aviso si el cronómetro sigue contando tras dormir el Mac](https://github.com/Ivanmw97/worklog-mac/issues/2)
 - [Diseño de PDF «Resumen»](https://github.com/Ivanmw97/worklog-mac/issues/3)
-- [Calendario como segunda fuente de horas](https://github.com/Ivanmw97/worklog-mac/issues/4)
-- [App para iPhone sincronizada con iCloud](https://github.com/Ivanmw97/worklog-mac/issues/5)
+- Cuenta opcional para sincronizar con la web, el móvil y Windows
+- Conexión con GitHub y Figma
+- [App para iPhone](https://github.com/Ivanmw97/worklog-mac/issues/5)
 - [Android y Windows](https://github.com/Ivanmw97/worklog-mac/issues/6)
 
 La app no está firmada con un certificado de Apple ni notarizada: para repartirla ya compilada sin avisos de macOS haría falta una cuenta de pago del Apple Developer Program.

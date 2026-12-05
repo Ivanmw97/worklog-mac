@@ -4,7 +4,7 @@
 
 Qué puedes hacer en la app y cómo se comporta.
 
-[Repos y proyectos](#repos-y-proyectos) · [Horas sin commits](#horas-sin-commits) · [Cronómetro](#cronómetro) · [Menú de la barra](#menú-de-la-barra) · [Informes y proformas](#informes-y-proformas)
+[Repos y proyectos](#repos-y-proyectos) · [Reuniones](#reuniones) · [Horas sin commits](#horas-sin-commits) · [Cronómetro](#cronómetro) · [Menú de la barra](#menú-de-la-barra) · [Informes y proformas](#informes-y-proformas)
 
 ## Repos y proyectos
 
@@ -16,6 +16,13 @@ Qué puedes hacer en la app y cómo se comporta.
 - Al eliminar un proyecto, las horas apuntadas directamente a él pasan a uno de sus repos.
 - Los ajustes se guardan en `~/Library/Application Support/Worklog/settings.json`.
 
+## Reuniones
+
+- Se conecta en la sección «Reuniones» o en Ajustes › Estimación. Solo se leen los calendarios del Mac que marques, de los últimos 90 días.
+- La semana se ve como un calendario, con cada reunión en el color de su proyecto. Mientras no haya calendario conectado se muestran ejemplos que no suman.
+- Si el título nombra un proyecto, se propone solo. Si no, se pregunta una vez y la respuesta vale para ese título; «No es trabajo» también se recuerda.
+- No cuentan los eventos de todo el día, los rechazados ni los que no han terminado.
+
 ## Horas sin commits
 
 - «Añadir horas» sirve para investigación, reuniones y cualquier trabajo que no deja commits.
@@ -25,7 +32,7 @@ Qué puedes hacer en la app y cómo se comporta.
 
 ## Cronómetro
 
-- Se elige proyecto (y, si se quiere, tipo y descripción) desde el menú o la ventana de horas. Al parar se guardan como una entrada editable.
+- Se elige proyecto (y, si se quiere, tipo y descripción) desde el menú o con el botón «Cronómetro» de la ventana de horas. Al parar se guardan como una entrada editable.
 - Sigue contando aunque se cierre la app, porque se guarda la hora de inicio en `~/Library/Application Support/Worklog/timer.json`. Tampoco se detiene si el Mac se duerme: conviene revisar las horas si se quedó encendido.
 - Los commits del mismo proyecto hechos mientras corre quedan dentro de esas horas y la estimación no vuelve a contar ese rato. Si son de otro proyecto, se marca el solape.
 - Si se borran las horas cronometradas, la estimación de sus commits vuelve a aparecer.
