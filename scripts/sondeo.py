@@ -3,8 +3,11 @@
 import json
 import re
 import subprocess
+import sys
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 HOME = Path.home()
 SUPPORT = HOME / "Library/Application Support"
@@ -84,7 +87,52 @@ def modified(pattern, root):
     return [p.stat().st_mtime for p in root.glob(pattern)] if root.exists() else []
 
 
+def editor_folders():
+    paths = []
+    for index in (SUPPORT / "Code/User/History").glob("*/entries.json"):
+        try:
+            data = json.loads(index.read_text())
+            paths += [str(Path(unquote(urlparse(data["resource"]).path)).parent)] * len(data["entries"])
+        except (OSError, KeyError, ValueError, TypeError):
+            continue
+    return paths
+
+
+def assistant_folders():
+    paths = []
+    for log in (HOME / ".claude/projects").glob("**/*.jsonl"):
+        try:
+            with log.open(errors="replace") as lines:
+                for line in lines:
+                    try:
+                        item = json.loads(line)
+                        content = item["message"]["content"]
+                    except (KeyError, ValueError, TypeError):
+                        continue
+                    if item.get("type") == "user" and isinstance(content, str) and not item.get("isMeta"):
+                        paths.append(item.get("cwd") or "sin carpeta")
+        except OSError:
+            continue
+    return paths
+
+
+def folders():
+    repos = included_repos()
+    print("Repos incluidos:")
+    for repo in repos:
+        print(f"    {repo}")
+    for name, paths in (("VS Code", editor_folders()), ("Claude Code", assistant_folders())):
+        inside = sum(any(p == r or p.startswith(r + "/") for r in repos) for p in paths)
+        print(f"\n{name}: {inside} marcas dentro de esos repos, {len(paths) - inside} fuera")
+        outside = Counter(p for p in paths if not any(p == r or p.startswith(r + "/") for r in repos))
+        for path, count in outside.most_common(8):
+            print(f"    {count:>6}  {path.replace(str(HOME), '~')}")
+
+
 def main():
+    if "--carpetas" in sys.argv:
+        folders()
+        return
     print(f"Repos incluidos en Worklog: {len(included_repos())}\n")
     report("reflog", reflog())
     report("Historial local de VS Code", editor_history("Code"))

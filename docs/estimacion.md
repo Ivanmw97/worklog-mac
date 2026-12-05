@@ -42,7 +42,7 @@ Para verlo con tus datos, sin modificarlos:
 swift run --package-path WorklogKit worklog-cli --accuracy
 ```
 
-`worklog-cli --compare` muestra, sin guardar nada, la estimación actual junto a la [fusión de fuentes](estimador-v2.md#fusión-implementada).
+`worklog-cli --compare` muestra, sin guardar nada, la estimación actual junto a la [fusión de fuentes](estimador-v2.md#fusión-implementada). Si un repo se movió, `--alias carpeta-antigua=repo` recupera su historial.
 
 ## Avisos «Revisar»
 
