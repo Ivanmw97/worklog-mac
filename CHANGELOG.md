@@ -4,6 +4,12 @@ Todos los cambios importantes de Worklog se anotan aquí.
 
 ## [Sin publicar]
 
+### Añadido
+
+- Fuentes de actividad opcionales (historial de Git, guardados de VS Code y mensajes a Claude Code) para proponer horas mejor, también cuando no hay commits.
+- Carpetas anteriores por repo, para no perder la actividad al moverlo.
+- Explicaciones de qué encuentra cada fuente y cómo se calcula cada estimación.
+
 ## [0.1.0] - 2026-11-30
 
 Primera versión, solo para macOS.

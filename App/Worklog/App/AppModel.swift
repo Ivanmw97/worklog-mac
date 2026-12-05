@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import WorklogCore
 import WorklogGit
+import WorklogSources
 
 /// Lo que otra parte de la app pide mostrar en la ventana de horas.
 enum DraftRequest: Equatable {
@@ -34,6 +35,7 @@ final class AppModel {
 
     private var commits: [Commit] = []
     private var sessions: [WorkSession] = []
+    private(set) var signals: [ActivitySignal] = []
     private var book = EntryBook()
     private let store: EntryStore
     private let settingsStore: SettingsStore
@@ -223,7 +225,9 @@ final class AppModel {
             savingError = "No se pudo guardar: \(error.localizedDescription)"
             return false
         }
-        let needsReading = updated.includedPaths != settings.includedPaths
+        let needsReading =
+            updated.includedPaths != settings.includedPaths || updated.activitySources != settings.activitySources
+            || updated.previousFolders != settings.previousFolders
         settings = updated
         savingError = nil
         estimate()
@@ -258,20 +262,39 @@ final class AppModel {
     func reload() async {
         latestLoad += 1
         let load = latestLoad
-        let paths = settings.includedPaths
+        let current = settings
         isLoading = true
 
-        let result = await Task.detached { GitRepositoryReader().read(paths) }.value
+        let (result, found) = await Task.detached { Self.read(current) }.value
 
         // Una lectura anterior que termine tarde no debe pisar a la más reciente.
         guard load == latestLoad else { return }
 
         commits = result.commits
+        signals = found
         errors = result.errors
         authors = Author.ranked(in: commits)
         estimate()
         lastReadAt = .now
         isLoading = false
+    }
+
+    private nonisolated static func read(_ settings: WorkSettings) -> (RepositoryRead, [ActivitySignal]) {
+        let reader = GitRepositoryReader()
+        let result = reader.read(settings.includedPaths)
+        var signals = ActivityCollector().signals(for: settings)
+        if settings.reads(.reflog) {
+            // Un repo ilegible ya sale en los errores de la lectura de commits.
+            signals += settings.includedPaths.flatMap {
+                (try? reader.activity(at: URL(fileURLWithPath: $0))) ?? []
+            }
+        }
+        return (result, signals)
+    }
+
+    func recentMarks(from source: ActivitySignal.Source) -> Int {
+        let since = Date.now.addingTimeInterval(-30 * 24 * 3600)
+        return signals.filter { $0.source == source && $0.date >= since }.count
     }
 
     func name(of key: String) -> String {
@@ -280,7 +303,7 @@ final class AppModel {
 
     private func estimate() {
         // Los repos recién excluidos siguen en memoria hasta que termina la siguiente lectura.
-        sessions = SessionEstimator.sessions(from: commits, for: settings)
+        sessions = SessionEstimator.sessions(from: commits, signals: signals, for: settings)
         rebuildDraft()
     }
 }

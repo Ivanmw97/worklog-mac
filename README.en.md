@@ -51,6 +51,15 @@ Estimated hours are a **draft** that you review. A pro forma is **not an invoice
 Your data stays on your Mac.
 
 - The app has no networking code and no third-party dependencies, and it does not upload your code.
+- Activity sources are off by default and enabled in Settings (Ajustes › Estimación). Only time and folder are used:
+
+| Source | What Worklog opens |
+|---|---|
+| Git history | The reflog of your included repos |
+| VS Code saves | The index of the editor's local history |
+| Claude Code messages | Session files, which contain the conversation; the text is not stored |
+
+- If you moved a repo, add its previous folder in Ajustes › Proyectos.
 - It reads repos with the installed Git and never runs `fetch`.
 - Data is stored in `~/Library/Application Support/Worklog/`.
 
@@ -63,6 +72,8 @@ The rules live in a Swift package, separate from the UI. The app follows an MV p
 ```mermaid
 graph TD
     App["App · SwiftUI"] --> Git["WorklogGit · reads repos"]
+    App --> Sources["WorklogSources · other sources"]
+    Sources --> Core
     App --> Core["WorklogCore · rules and data"]
     CLI["worklog-cli"] --> Git
     CLI --> Core

@@ -2,13 +2,14 @@ import SwiftUI
 
 struct SetupView: View {
     private enum Step: Int, CaseIterable {
-        case repositories, emails, projects
+        case repositories, emails, projects, sources
 
         var title: String {
             switch self {
             case .repositories: "Elige tus repos"
             case .emails: "¿Cuáles son tus emails?"
             case .projects: "Revisa tus proyectos"
+            case .sources: "¿De dónde sacamos tus horas?"
             }
         }
     }
@@ -43,7 +44,7 @@ struct SetupView: View {
                     Text("Repos añadidos: \(model.settings.repositories.count)")
                         .foregroundStyle(.secondary)
                 }
-                Button(step == .projects ? "Ver mis horas" : "Continuar", action: advance)
+                Button(step == .sources ? "Ver mis horas" : "Continuar", action: advance)
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canAdvance)
@@ -61,6 +62,13 @@ struct SetupView: View {
         case .repositories: RepoPicker(model: model)
         case .emails: EmailSettingsView(model: model)
         case .projects: ProjectSettingsView(model: model)
+        case .sources:
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Tus commits siempre cuentan. Esto es opcional y puedes cambiarlo en Ajustes › Estimación.")
+                    .foregroundStyle(.secondary)
+                Form { ActivitySourcesSection(model: model) }
+                    .formStyle(.grouped)
+            }
         }
     }
 
@@ -68,7 +76,7 @@ struct SetupView: View {
         switch step {
         case .repositories: !model.settings.repositories.isEmpty
         case .emails: !model.settings.emails.isEmpty
-        case .projects: true
+        case .projects, .sources: true
         }
     }
 
