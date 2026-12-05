@@ -28,6 +28,22 @@ Las reglas con las que se propone el borrador.
 - Los commits nuevos de un bloque ya corregido se estiman desde el último commit corregido.
 - Los solapes se marcan para revisar. Las horas guardadas nunca se recortan; solo las estimaciones ceden ante el cronómetro del mismo proyecto.
 
+## Medir el error
+
+`EstimationAccuracy` compara cada corrección con lo que se habría estimado para sus mismos commits.
+
+- Error medio y sesgo (estimado menos real) de las entradas cuya duración se cambió, y totales por semana.
+- Las que conservan la duración (menos de un minuto de diferencia) se cuentan aparte.
+- No entran las horas ocultas, descartadas, cronometradas o sin commits. Si falta algún commit de una corrección, se cuenta como no encontrada.
+
+Para verlo con tus datos, sin modificarlos:
+
+```sh
+swift run --package-path WorklogKit worklog-cli --accuracy
+```
+
+`worklog-cli --compare` muestra, sin guardar nada, la estimación actual junto a la [fusión de fuentes](estimador-v2.md#fusión-implementada). Si un repo se movió, `--alias carpeta-antigua=repo` recupera su historial.
+
 ## Avisos «Revisar»
 
 - **Inicio dudoso:** una sesión empieza con 3 commits en 2 minutos o menos, así que el inicio sale solo del margen previo. «Dar por buena» o corregirla quita el aviso.

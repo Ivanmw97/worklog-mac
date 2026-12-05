@@ -29,7 +29,7 @@ public struct GitRepositoryReader: Sendable {
         return try GitLogParser.parse(run(arguments, in: path), repository: path)
     }
 
-    private func run(_ arguments: [String], in path: String) throws -> String {
+    func run(_ arguments: [String], in path: String) throws -> String {
         // stderr va a un archivo para que un pipe lleno no bloquee la lectura de stdout.
         let errorFile = FileManager.default.temporaryDirectory
             .appendingPathComponent("worklog-git-\(UUID().uuidString).log")
