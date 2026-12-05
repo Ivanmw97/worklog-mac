@@ -37,6 +37,12 @@ final class AppModel {
     private var sessions: [WorkSession] = []
     private(set) var signals: [ActivitySignal] = []
     private var discovered: [String] = []
+    private let calendarReader = CalendarReader()
+    private(set) var calendarPermission = CalendarReader.permission
+    private(set) var calendars: [CalendarInfo] = []
+    private var events: [CalendarEvent] = []
+    /// `make demo`: reuniones inventadas en lugar del calendario del Mac.
+    let usesExampleCalendar = ProcessInfo.processInfo.environment["WORKLOG_DEMO_CALENDAR"] != nil
     private var book = EntryBook()
     private let store: EntryStore
     private let settingsStore: SettingsStore
@@ -211,7 +217,8 @@ final class AppModel {
     }
 
     private func rebuildDraft() {
-        draft = DraftBuilder.draft(sessions: sessions, stored: book.entries, settings: settings)
+        let worked = meetings
+        draft = DraftBuilder.draft(sessions: sessions, stored: book.entries, settings: settings, events: worked)
     }
 
     @discardableResult
@@ -229,8 +236,12 @@ final class AppModel {
         let needsReading =
             updated.includedPaths != settings.includedPaths || updated.activitySources != settings.activitySources
             || updated.previousFolders != settings.previousFolders || updated.rootFolders != settings.rootFolders
+        let calendarsChanged = updated.calendarIDs != settings.calendarIDs
         settings = updated
         savingError = nil
+        if calendarsChanged {
+            readCalendar()
+        }
         estimate()
         if needsReading {
             Task { await reload() }
@@ -281,6 +292,7 @@ final class AppModel {
         commits = result.commits
         signals = found
         discovered = inRoots
+        readCalendar()
         errors = result.errors
         authors = Author.ranked(in: commits)
         estimate()
@@ -310,6 +322,42 @@ final class AppModel {
     func recentMarks(from source: ActivitySignal.Source) -> Int {
         let since = Date.now.addingTimeInterval(-30 * 24 * 3600)
         return signals.filter { $0.source == source && $0.date >= since }.count
+    }
+
+    /// Reuniones de los calendarios elegidos que pueden ser trabajo.
+    var meetings: [CalendarEvent] {
+        CalendarRules.worked(events, calendars: chosenCalendars, until: .now)
+    }
+
+    private var chosenCalendars: Set<String> {
+        usesExampleCalendar ? [ExampleMeetings.calendarID] : settings.calendarIDs ?? []
+    }
+
+    var hasCalendar: Bool {
+        usesExampleCalendar || (calendarPermission == .granted && !chosenCalendars.isEmpty)
+    }
+
+    func connectCalendar() async {
+        await CalendarReader.requestAccess()
+        calendarReader.reset()
+        readCalendar()
+        rebuildDraft()
+    }
+
+    private func readCalendar() {
+        if usesExampleCalendar {
+            let names = settings.keys.map { settings.name(of: $0) }
+            events = ExampleMeetings.events(naming: names, now: .now)
+            return
+        }
+        calendarPermission = CalendarReader.permission
+        guard calendarPermission == .granted else {
+            calendars = []
+            events = []
+            return
+        }
+        calendars = calendarReader.calendars()
+        events = calendarReader.events(in: settings.calendarIDs ?? [], days: 90)
     }
 
     func name(of key: String) -> String {

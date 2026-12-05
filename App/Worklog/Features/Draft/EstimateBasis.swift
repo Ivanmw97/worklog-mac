@@ -10,7 +10,7 @@ struct EstimateBasis: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Basada en \(parts)")
+            Text(entry.isFromCalendar ? "Basada en un evento de tu calendario" : "Basada en \(parts)")
                 .foregroundStyle(.secondary)
             DisclosureGroup("¿Cómo se calcula?", isExpanded: $isExplaining) {
                 Text(explanation)
@@ -27,6 +27,10 @@ struct EstimateBasis: View {
     }
 
     private var explanation: String {
+        if entry.isFromCalendar {
+            return
+                "Dura lo que el evento y tiene prioridad sobre lo estimado en ese rato. Es una propuesta: corrígela si no encaja."
+        }
         let rule =
             model.settings.usesActivitySources
             ? "Las marcas separadas por 15 minutos o menos forman un rato de trabajo. Si de un rato solo hay commits, se cuentan 30 minutos antes."

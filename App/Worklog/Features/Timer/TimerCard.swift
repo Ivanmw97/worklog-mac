@@ -224,3 +224,41 @@ struct TimerCard: View {
         return ([since] + details).joined(separator: " · ")
     }
 }
+
+/// El cronómetro en la ventana: un botón que, mientras corre, muestra el tiempo.
+struct TimerButton: View {
+    let model: AppModel
+    let reveal: @MainActor (String) -> Void
+
+    @State private var isOpen = false
+
+    var body: some View {
+        Button {
+            isOpen.toggle()
+        } label: {
+            if let timer = model.timer {
+                HStack(spacing: 6) {
+                    Image(systemName: "record.circle.fill")
+                        .foregroundStyle(.red)
+                    Text(timer.start, style: .timer)
+                        .monospacedDigit()
+                }
+            } else {
+                Label("Cronómetro", systemImage: "play.circle")
+            }
+        }
+        .controlSize(.large)
+        .fixedSize()
+        .help(model.timer == nil ? "Medir un trabajo mientras lo haces" : "Cronómetro en marcha: ver o parar")
+        .popover(isPresented: $isOpen, arrowEdge: .bottom) {
+            TimerCard(model: model, review: { open($0) }, onStop: { open($0) }, isCompact: true)
+                .padding(10)
+                .frame(width: 340)
+        }
+    }
+
+    private func open(_ id: String) {
+        isOpen = false
+        reveal(id)
+    }
+}

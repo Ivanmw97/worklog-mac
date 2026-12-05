@@ -72,7 +72,7 @@ struct EntryCard: View {
 
     private var originTitle: String {
         if entry.isTimed { return "Cronómetro" }
-        if entry.origin == .estimated { return "Estimada" }
+        if entry.origin == .estimated { return entry.isFromCalendar ? "Calendario" : "Estimada" }
         return entry.origin == .manual ? "A mano" : "Revisada"
     }
 

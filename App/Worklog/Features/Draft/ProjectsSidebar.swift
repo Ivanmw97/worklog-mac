@@ -11,7 +11,9 @@ struct ProjectsSidebar: View {
     let model: AppModel
     let entries: [DraftEntry]
     @Binding var project: String?
+    @Binding var section: DraftSection
     let showSettings: () -> Void
+    let showGuide: () -> Void
 
     @State private var hovered: String?
     @State private var renamed: String?
@@ -39,10 +41,13 @@ struct ProjectsSidebar: View {
 
             Divider()
 
-            Button("Ajustes", systemImage: "gearshape", action: showSettings)
-                .buttonStyle(.borderless)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
+            VStack(alignment: .leading, spacing: 10) {
+                Button("Cómo funciona", systemImage: "questionmark.circle", action: showGuide)
+                Button("Ajustes", systemImage: "gearshape", action: showSettings)
+            }
+            .buttonStyle(.borderless)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
         }
         .overlay {
             if isDropTarget {
@@ -92,6 +97,11 @@ struct ProjectsSidebar: View {
 
     private var projects: some View {
         List {
+            Section("Ver") {
+                sectionRow(.hours, title: "Horas", icon: "clock")
+                sectionRow(.meetings, title: "Reuniones", icon: "calendar")
+            }
+
             Section("Proyectos") {
                 row(key: nil, name: "Todos", duration: entries.totalDuration)
 
@@ -111,6 +121,31 @@ struct ProjectsSidebar: View {
                 }
             }
         }
+    }
+
+    private func sectionRow(_ value: DraftSection, title: String, icon: String) -> some View {
+        Button {
+            section = value
+        } label: {
+            HStack {
+                Label(title, systemImage: icon)
+                Spacer(minLength: 6)
+                if value == .meetings && !model.draft.pending.isEmpty {
+                    Text("\(Set(model.draft.pending.map { CalendarRules.normalized($0.title) }).count)")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 6)
+                        .background(Color.orange.opacity(0.25), in: Capsule())
+                        .help("Preguntas sobre reuniones")
+                }
+            }
+            .fontWeight(section == value ? .semibold : .regular)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(
+            RoundedRectangle(cornerRadius: 6)
+                .fill(section == value ? Color.accentColor.opacity(0.18) : .clear)
+        )
     }
 
     // Las horas guardadas de un repo que ya se quitó siguen teniendo su fila.
@@ -140,6 +175,7 @@ struct ProjectsSidebar: View {
         HStack(spacing: 4) {
             Button {
                 project = key
+                section = .hours
             } label: {
                 HStack {
                     if let key {

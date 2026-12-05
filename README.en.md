@@ -59,6 +59,7 @@ Your data stays on your Mac.
 | VS Code saves | The index of the editor's local history |
 | Claude Code messages | Session files, which contain the conversation; the text is not stored |
 
+- Calendars are read with macOS permission, only the ones you select, and are never modified. An event title is stored when you save its hours or answer which project it belongs to.
 - If you moved a repo, add its previous folder in Ajustes › Proyectos.
 - It reads repos with the installed Git and never runs `fetch`.
 - Data is stored in `~/Library/Application Support/Worklog/`.
