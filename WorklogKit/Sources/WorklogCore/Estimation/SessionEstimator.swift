@@ -54,6 +54,56 @@ public enum SessionEstimator {
         }
     }
 
+    /// Con alguna fuente activada se estima por fusión; sin ninguna, solo con commits como siempre.
+    public static func sessions(
+        from commits: [Commit],
+        signals: [ActivitySignal],
+        for settings: WorkSettings
+    ) -> [WorkSession] {
+        guard settings.usesActivitySources else { return sessions(from: commits, for: settings) }
+
+        let included = Set(settings.includedPaths)
+        let mine = CommitSelection.deduplicated(
+            CommitSelection.authored(by: settings.emails, in: commits.filter { included.contains($0.repository) }))
+        let marks = Set(signals.filter { included.contains($0.repository) && settings.reads($0.source) })
+            .sorted { ($0.date, $0.key) < ($1.date, $1.key) }
+        let spans = FusionEstimator.spans(commits: mine, signals: marks) { settings.key(for: $0) }
+
+        var groups: [[TimeBlock]] = []
+        for span in spans {
+            let block = TimeBlock(project: span.project, start: span.start, end: span.end, commits: [], isFused: true)
+            if let last = groups.last?.last, last.end == span.start {
+                if last.project == span.project {
+                    groups[groups.count - 1][groups[groups.count - 1].count - 1].end = span.end
+                } else {
+                    groups[groups.count - 1].append(block)
+                }
+            } else {
+                groups.append([block])
+            }
+        }
+
+        func place(_ date: Date, _ repository: String, _ add: (inout TimeBlock) -> Void) {
+            let project = settings.key(for: repository)
+            for group in groups.indices {
+                for index in groups[group].indices {
+                    let block = groups[group][index]
+                    if block.project == project, block.start <= date, date <= block.end {
+                        add(&groups[group][index])
+                        return
+                    }
+                }
+            }
+        }
+        for commit in mine.sorted(by: { ($0.authorDate, $0.hash) < ($1.authorDate, $1.hash) }) {
+            place(commit.authorDate, commit.repository) { $0.commits.append(commit) }
+        }
+        for mark in marks {
+            place(mark.date, mark.repository) { $0.marks.append(mark) }
+        }
+        return groups.map { WorkSession(blocks: $0) }
+    }
+
     public static func totals(of sessions: [WorkSession]) -> [String: TimeInterval] {
         sessions.flatMap(\.blocks).reduce(into: [:]) { totals, block in
             totals[block.project, default: 0] += block.duration

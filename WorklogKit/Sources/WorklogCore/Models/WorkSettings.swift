@@ -65,6 +65,10 @@ public struct WorkSettings: Codable, Sendable, Equatable {
         activitySources?.contains(source.rawValue) == true
     }
 
+    public var usesActivitySources: Bool {
+        ActivitySignal.Source.allCases.contains(where: reads)
+    }
+
     public mutating func setReads(_ source: ActivitySignal.Source, _ isOn: Bool) {
         var sources = activitySources ?? []
         if isOn {

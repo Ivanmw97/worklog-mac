@@ -27,6 +27,9 @@ public struct DraftEntry: Sendable, Hashable, Identifiable {
 
     public var duration: TimeInterval { end.timeIntervalSince(start) }
 
+    /// Marcas de actividad, además de los commits, en las que se basan estas horas.
+    public var markCount: Int { commitKeys.filter { $0.hasPrefix(ActivitySignal.keyPrefix) }.count }
+
     public func sharedDuration(with other: DraftEntry) -> TimeInterval {
         max(min(end, other.end).timeIntervalSince(max(start, other.start)), 0)
     }
