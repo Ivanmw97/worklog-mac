@@ -19,13 +19,15 @@ public struct DraftEntry: Sendable, Hashable, Identifiable {
     public let activity: String
     public let note: String
     public internal(set) var commits: [Commit]
-    public let commitKeys: [String]
+    public internal(set) var commitKeys: [String]
     public internal(set) var warnings: Set<Warning> = []
     public internal(set) var isTimed = false
     /// Ids de las entradas con las que comparte tiempo.
     public internal(set) var overlapping: [String] = []
 
     public var duration: TimeInterval { end.timeIntervalSince(start) }
+
+    public var isFromCalendar: Bool { commitKeys.contains { $0.hasPrefix(CalendarEvent.keyPrefix) } }
 
     /// Marcas de actividad, además de los commits, en las que se basan estas horas.
     public var markCount: Int { commitKeys.filter { $0.hasPrefix(ActivitySignal.keyPrefix) }.count }
@@ -39,8 +41,12 @@ public struct Draft: Sendable, Equatable {
     public let entries: [DraftEntry]
     public let hidden: [DraftEntry]
 
-    public init(entries: [DraftEntry] = [], hidden: [DraftEntry] = []) {
+    /// Eventos que esperan saber de qué proyecto son. No suman horas hasta entonces.
+    public let pending: [CalendarEvent]
+
+    public init(entries: [DraftEntry] = [], hidden: [DraftEntry] = [], pending: [CalendarEvent] = []) {
         self.entries = entries
         self.hidden = hidden
+        self.pending = pending
     }
 }

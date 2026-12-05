@@ -9,6 +9,11 @@ public struct CalendarEvent: Sendable, Hashable, Identifiable {
     public let isAllDay: Bool
     public let isDeclined: Bool
 
+    /// Identifica el evento en las horas guardadas. La fecha distingue las repeticiones.
+    public var key: String { "\(Self.keyPrefix)\(id)|\(Int(start.timeIntervalSince1970))" }
+
+    static let keyPrefix = "event|"
+
     public init(
         id: String,
         calendarID: String,

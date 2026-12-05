@@ -10,7 +10,8 @@ public enum DraftBuilder {
     public static func draft(
         sessions: [WorkSession],
         stored: [StoredEntry],
-        settings: WorkSettings = WorkSettings()
+        settings: WorkSettings = WorkSettings(),
+        events: [CalendarEvent] = []
     ) -> Draft {
         // Las horas de lo excluido u oculto no se ven, pero siguen guardadas.
         let excluded = settings.excludedReferences
@@ -30,15 +31,19 @@ public enum DraftBuilder {
             .filter { entry in entry.isTimed && !active.contains { $0.isHidden && $0.id == entry.storedID } }
             .sorted(by: chronologically)
 
+        let (meetings, pending) = calendarEntries(from: events, claimed: claimed, recorded: saved, settings: settings)
+
         var absorbed: [String: [Commit]] = [:]
         let estimated = sessions.flatMap { session in
             session.blocks.enumerated().flatMap { index, block in
+                // Una reunión ocupa su rato sea cual sea el proyecto que se estaba estimando.
+                let covering = (timed.filter { $0.project == block.project } + meetings).sorted(by: chronologically)
                 if block.isFused {
                     return fusedEntries(
                         in: block,
                         excluding: claimed,
                         decided: saved.filter { !$0.isTimed && $0.project == block.project },
-                        timed: timed.filter { $0.project == block.project },
+                        timed: covering,
                         absorbed: &absorbed
                     )
                 }
@@ -46,7 +51,7 @@ public enum DraftBuilder {
                     in: block,
                     opensSession: index == 0,
                     excluding: claimed,
-                    timed: timed.filter { $0.project == block.project },
+                    timed: covering,
                     absorbed: &absorbed
                 )
             }
@@ -54,14 +59,65 @@ public enum DraftBuilder {
         for index in saved.indices {
             saved[index].commits += absorbed[saved[index].id] ?? []
         }
+        var attended = meetings
+        for index in attended.indices {
+            let commits = absorbed[attended[index].id] ?? []
+            attended[index].commits = commits
+            // Al guardar la reunión, sus commits no deben volver a estimarse.
+            attended[index].commitKeys += commits.map(\.fingerprint)
+        }
 
         let hiddenIDs = Set(active.filter(\.isHidden).map(\.id))
         let isHidden = { (entry: DraftEntry) in entry.storedID.map { hiddenIDs.contains($0) } ?? false }
 
         return Draft(
-            entries: markingOverlaps((estimated + saved.filter { !isHidden($0) }).sorted(by: chronologically)),
-            hidden: saved.filter(isHidden).sorted(by: chronologically)
+            entries: markingOverlaps(
+                (estimated + attended + saved.filter { !isHidden($0) }).sorted(by: chronologically)),
+            hidden: saved.filter(isHidden).sorted(by: chronologically),
+            pending: pending
         )
+    }
+
+    private static func calendarEntries(
+        from events: [CalendarEvent],
+        claimed: Set<String>,
+        recorded: [DraftEntry],
+        settings: WorkSettings
+    ) -> (entries: [DraftEntry], pending: [CalendarEvent]) {
+        var entries: [DraftEntry] = []
+        var pending: [CalendarEvent] = []
+
+        for event in events where !claimed.contains(event.key) && !settings.ignoresEvents(titled: event.title) {
+            let duration = event.end.timeIntervalSince(event.start)
+            let covered = recorded.reduce(0) { total, entry in
+                total + max(min(entry.end, event.end).timeIntervalSince(max(entry.start, event.start)), 0)
+            }
+            // Si ya se apuntó o cronometró casi todo ese rato, el evento no añade nada.
+            guard covered < duration / 2 else { continue }
+
+            guard
+                let project = CalendarRules.project(
+                    for: event.title, remembered: settings.calendarAnswers ?? [:], settings: settings)
+            else {
+                pending.append(event)
+                continue
+            }
+            entries.append(
+                DraftEntry(
+                    id: "estimated-\(event.key)",
+                    storedID: nil,
+                    origin: .estimated,
+                    project: project,
+                    reference: project,
+                    start: event.start,
+                    end: event.end,
+                    activity: "Reunión",
+                    note: event.title,
+                    commits: [],
+                    commitKeys: [event.key]
+                ))
+        }
+        return (entries, pending)
     }
 
     private static func estimatedEntries(

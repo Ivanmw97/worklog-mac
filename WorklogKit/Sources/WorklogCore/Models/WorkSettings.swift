@@ -46,6 +46,10 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     public var activitySources: Set<String>?
     // Opcionales para poder leer ajustes guardados antes de que existieran.
     public private(set) var rootFolders: [String]?
+    public var calendarIDs: Set<String>?
+    /// Lo que la persona contestó para cada título de evento.
+    public private(set) var calendarAnswers: [String: String]?
+    public private(set) var ignoredEventTitles: Set<String>?
     public private(set) var dismissedPaths: [String]?
 
     public init(repositoryPaths: [String] = [], emails: [String] = [], hasCompletedSetup: Bool = false) {
@@ -93,6 +97,25 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     public func unreviewed(_ found: [String]) -> [String] {
         let dismissed = Set(dismissedPaths ?? [])
         return found.filter { repository(at: $0) == nil && !dismissed.contains($0) }
+    }
+
+    public mutating func assignEvents(titled title: String, to key: String) {
+        var answers = calendarAnswers ?? [:]
+        answers[CalendarRules.normalized(title)] = key
+        calendarAnswers = answers
+        ignoredEventTitles?.remove(CalendarRules.normalized(title))
+    }
+
+    public mutating func ignoreEvents(titled title: String) {
+        ignoredEventTitles = (ignoredEventTitles ?? []).union([CalendarRules.normalized(title)])
+    }
+
+    public mutating func askAboutIgnoredEvents() {
+        ignoredEventTitles = nil
+    }
+
+    public func ignoresEvents(titled title: String) -> Bool {
+        ignoredEventTitles?.contains(CalendarRules.normalized(title)) == true
     }
 
     public var usesActivitySources: Bool {
