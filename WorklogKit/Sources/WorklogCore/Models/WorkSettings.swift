@@ -44,6 +44,9 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     public var billing: Billing?
     // Sin valor no se lee nada fuera de Git: cada fuente la activa la persona.
     public var activitySources: Set<String>?
+    // Opcionales para poder leer ajustes guardados antes de que existieran.
+    public private(set) var rootFolders: [String]?
+    public private(set) var dismissedPaths: [String]?
 
     public init(repositoryPaths: [String] = [], emails: [String] = [], hasCompletedSetup: Bool = false) {
         projects = []
@@ -63,6 +66,33 @@ public struct WorkSettings: Codable, Sendable, Equatable {
 
     public func reads(_ source: ActivitySignal.Source) -> Bool {
         activitySources?.contains(source.rawValue) == true
+    }
+
+    /// Recuerda una carpeta raíz. Lo que ya había y no se marcó no se vuelve a proponer.
+    public mutating func addRoot(_ root: String, found: [String]) {
+        if rootFolders?.contains(root) != true {
+            rootFolders = (rootFolders ?? []) + [root]
+        }
+        dismiss(found.filter { repository(at: $0) == nil })
+    }
+
+    /// Deja de vigilar la carpeta. Los repos ya añadidos se quedan.
+    public mutating func removeRoot(_ root: String) {
+        rootFolders?.removeAll { $0 == root }
+    }
+
+    public mutating func dismiss(_ paths: [String]) {
+        let known = Set(dismissedPaths ?? [])
+        let added = paths.filter { !known.contains($0) }
+        if !added.isEmpty {
+            dismissedPaths = (dismissedPaths ?? []) + added
+        }
+    }
+
+    /// De los repos encontrados en las raíces, los que aún no se han añadido ni descartado.
+    public func unreviewed(_ found: [String]) -> [String] {
+        let dismissed = Set(dismissedPaths ?? [])
+        return found.filter { repository(at: $0) == nil && !dismissed.contains($0) }
     }
 
     public var usesActivitySources: Bool {
@@ -152,6 +182,7 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     /// Olvida la fila y sus repos. Las carpetas y Git no se tocan.
     public mutating func delete(_ key: String) {
         let owned = references(of: key)
+        dismiss(repositories.map(\.path).filter(owned.contains))
         repositories.removeAll { owned.contains($0.path) }
         projects.removeAll { $0.key == key }
         for reference in owned {
@@ -160,12 +191,15 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     }
 
     public mutating func add(paths: [String]) {
+        dismissedPaths?.removeAll(where: paths.contains)
         for path in paths where !repositories.contains(where: { $0.path == path }) {
             repositories.append(Repository(path: path))
         }
     }
 
     public mutating func removeRepository(_ path: String) {
+        // Quitado a propósito: aunque siga dentro de una raíz, no es una novedad.
+        dismiss([path])
         repositories.removeAll { $0.path == path }
     }
 

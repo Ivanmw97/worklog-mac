@@ -5,6 +5,8 @@ import WorklogCore
 struct ActivitySourcesSection: View {
     let model: AppModel
 
+    @State private var isAddingFolders = false
+
     var body: some View {
         Section {
             ForEach(ActivitySignal.Source.allCases, id: \.self) { source in
@@ -12,6 +14,12 @@ struct ActivitySourcesSection: View {
                     Text(source.title)
                     Text(status(of: source))
                         .foregroundStyle(.secondary)
+                }
+            }
+            if findsNothing {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("No hay actividad en tus carpetas. Añade donde desarrollas: un repo o una carpeta raíz.")
+                    Button("Añadir carpeta…") { isAddingFolders = true }
                 }
             }
         } header: {
@@ -23,6 +31,16 @@ struct ActivitySourcesSection: View {
             .foregroundStyle(.secondary)
         }
         .disabled(!model.canEdit)
+        .sheet(isPresented: $isAddingFolders) {
+            RepoPickerSheet(model: model) { isAddingFolders = false }
+        }
+    }
+
+    private var findsNothing: Bool {
+        !model.isLoading
+            && ActivitySignal.Source.allCases.contains {
+                model.settings.reads($0) && model.recentMarks(from: $0) == 0
+            }
     }
 
     private func status(of source: ActivitySignal.Source) -> String {

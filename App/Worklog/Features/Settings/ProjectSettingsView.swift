@@ -19,13 +19,7 @@ struct ProjectSettingsView: View {
         .disabled(!model.canEdit)
         .removalDialog(of: $removed, in: model)
         .sheet(isPresented: $isAdding) {
-            VStack(spacing: 12) {
-                RepoPicker(model: model)
-                Button("Listo") { isAdding = false }
-                    .keyboardShortcut(.defaultAction)
-            }
-            .padding()
-            .frame(width: 480, height: 400)
+            RepoPickerSheet(model: model) { isAdding = false }
         }
     }
 

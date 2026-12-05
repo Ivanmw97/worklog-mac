@@ -6,7 +6,7 @@ struct SetupView: View {
 
         var title: String {
             switch self {
-            case .repositories: "Elige tus repos"
+            case .repositories: "¿Dónde trabajas?"
             case .emails: "¿Cuáles son tus emails?"
             case .projects: "Revisa tus proyectos"
             case .sources: "¿De dónde sacamos tus horas?"

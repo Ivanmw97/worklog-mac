@@ -36,6 +36,7 @@ final class AppModel {
     private var commits: [Commit] = []
     private var sessions: [WorkSession] = []
     private(set) var signals: [ActivitySignal] = []
+    private var discovered: [String] = []
     private var book = EntryBook()
     private let store: EntryStore
     private let settingsStore: SettingsStore
@@ -227,7 +228,7 @@ final class AppModel {
         }
         let needsReading =
             updated.includedPaths != settings.includedPaths || updated.activitySources != settings.activitySources
-            || updated.previousFolders != settings.previousFolders
+            || updated.previousFolders != settings.previousFolders || updated.rootFolders != settings.rootFolders
         settings = updated
         savingError = nil
         estimate()
@@ -265,13 +266,21 @@ final class AppModel {
         let current = settings
         isLoading = true
 
-        let (result, found) = await Task.detached { Self.read(current) }.value
+        let (result, found, inRoots) = await Task.detached {
+            let (result, found) = Self.read(current)
+            let scanner = RepositoryScanner()
+            let inRoots = (current.rootFolders ?? []).flatMap {
+                scanner.repositories(in: URL(fileURLWithPath: $0))
+            }
+            return (result, found, inRoots)
+        }.value
 
         // Una lectura anterior que termine tarde no debe pisar a la más reciente.
         guard load == latestLoad else { return }
 
         commits = result.commits
         signals = found
+        discovered = inRoots
         errors = result.errors
         authors = Author.ranked(in: commits)
         estimate()
@@ -290,6 +299,12 @@ final class AppModel {
             }
         }
         return (result, signals)
+    }
+
+    /// Repos aparecidos en las carpetas raíz que esperan una respuesta.
+    var newRepositories: [String] {
+        var seen: Set<String> = []
+        return settings.unreviewed(discovered).filter { seen.insert($0).inserted }
     }
 
     func recentMarks(from source: ActivitySignal.Source) -> Int {

@@ -37,6 +37,7 @@ struct DraftView: View {
         } detail: {
             VStack(alignment: .leading, spacing: 16) {
                 errors
+                NewRepositoriesHint(model: model)
                 SourcesHint(model: model)
                 DraftMonthHeader(month: month, months: months, move: { move(to: $0) })
                 DraftSummary(
