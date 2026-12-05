@@ -93,6 +93,35 @@ Cada entrada calcula mínimo, probable y máximo.
 
 Enseñarlo en la app cambia la pantalla: se acuerda aparte.
 
+## Primera simulación
+
+`python3 scripts/simulacion.py`: 5000 jornadas inventadas por perfil, editor disponible en el 80 %. Sesgo respecto al tiempo trabajado inventado:
+
+| Perfil | v1 | v2 | Fusión |
+|---|---|---|---|
+| Commits frecuentes | +4 % | +29 % | −1 % |
+| Pocos commits grandes | −49 % | +1 % | −13 % |
+| Con asistente de IA | +13 % | +58 % | +2 % |
+| Investigación | −75 % | −60 % | −44 % |
+
+- **Las reglas v2 de este documento inflan las horas** con commits frecuentes o con IA. No se implementan con estos valores.
+- La fusión queda más equilibrada, pero depende de la cobertura: sin historial del editor equivale a v2.
+- Los sesgos medios esconden errores por día de entre el 14 % y el 44 % en la fusión.
+- Son resultados sobre supuestos propios. Sirven para descartar reglas, no para afirmar precisión.
+
+La fusión simulada añade 5 min a cada tramo observado y usa el margen por tamaño solo en tramos sin más señales.
+
+## Fusión implementada
+
+`FusionEstimator`, solo accesible con `worklog-cli --compare`; la app sigue usando v1.
+
+- Fuentes: `reflog` (sin las entradas de commit, clonado ni descarga), historial local de VS Code y mensajes escritos en Claude Code.
+- Marcas separadas 15 min o menos forman un tramo; se añaden 5 min a cada extremo.
+- Un tramo con solo commits suma 30 min antes, o se une al anterior si hay 90 min o menos.
+- No incluye todavía correcciones ni cronómetro.
+
+Sustituye a la fusión de la primera simulación, que usaba el margen por tamaño. Sesgo con editor en el 80 %: −7 %, −24 %, −8 % y −47 % (mismo orden de perfiles). Sin editor: 0 %, −51 %, +9 % y −75 %. Prefiere quedarse corta a inflar.
+
 ## Escenarios de aceptación
 
 Datos inventados. `C` incluido.

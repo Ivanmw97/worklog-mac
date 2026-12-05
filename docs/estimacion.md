@@ -42,6 +42,8 @@ Para verlo con tus datos, sin modificarlos:
 swift run --package-path WorklogKit worklog-cli --accuracy
 ```
 
+`worklog-cli --compare` muestra, sin guardar nada, la estimación actual junto a la [fusión de fuentes](estimador-v2.md#fusión-implementada).
+
 ## Avisos «Revisar»
 
 - **Inicio dudoso:** una sesión empieza con 3 commits en 2 minutos o menos, así que el inicio sale solo del margen previo. «Dar por buena» o corregirla quita el aviso.

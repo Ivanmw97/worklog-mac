@@ -1,6 +1,7 @@
 import Foundation
 import WorklogCore
 import WorklogGit
+import WorklogSources
 
 @main
 struct WorklogCLI {
@@ -11,6 +12,7 @@ struct WorklogCLI {
         var settings = EstimationSettings()
         var listsCommits = false
         var measuresAccuracy = false
+        var compares = false
 
         var arguments = CommandLine.arguments.dropFirst().makeIterator()
         while let argument = arguments.next() {
@@ -31,6 +33,8 @@ struct WorklogCLI {
                 listsCommits = true
             case "--accuracy":
                 measuresAccuracy = true
+            case "--compare":
+                compares = true
             default:
                 guard !argument.hasPrefix("--") else { fail("Opción desconocida: \(argument)") }
                 paths.append(argument)
@@ -48,12 +52,22 @@ struct WorklogCLI {
             return
         }
 
+        if compares {
+            guard CommandLine.arguments.count == 2 else { fail("--compare no admite más opciones ni repos") }
+            do {
+                try printComparison(from: WorklogFiles.resolve())
+            } catch {
+                fail(error.localizedDescription)
+            }
+            return
+        }
+
         guard !paths.isEmpty else {
             fail(
                 """
                 Uso: worklog-cli [--email correo]... [--since AAAA-MM-DD]
                                  [--gap minutos] [--lead minutos] [--commits] repo...
-                     worklog-cli --accuracy
+                     worklog-cli --accuracy | --compare
                 """)
         }
 
@@ -116,6 +130,40 @@ struct WorklogCLI {
             let totals = "\(hours(week.estimated))  \(hours(week.actual))  \(signedHours(week.difference))"
             print("    \(date.string(from: week.start))  \(totals)")
         }
+    }
+
+    private static func printComparison(from files: WorklogFiles) throws {
+        guard let settings = try SettingsStore(url: files.settings).load() else {
+            fail("Todavía no hay ajustes guardados")
+        }
+        let paths = settings.includedPaths
+        let reader = GitRepositoryReader()
+        let read = reader.read(paths)
+        for error in read.errors {
+            FileHandle.standardError.write(Data((error + "\n").utf8))
+        }
+        let commits = CommitSelection.deduplicated(CommitSelection.authored(by: settings.emails, in: read.commits))
+
+        let signals =
+            paths.flatMap { (try? reader.activity(at: URL(fileURLWithPath: $0))) ?? [] }
+            + EditorHistoryReader().signals(in: paths)
+            + AssistantSessionReader().signals(in: paths)
+
+        print("Marcas usadas además de \(commits.count) commits")
+        for source in ActivitySignal.Source.allCases {
+            print("    \(source.rawValue)  \(signals.filter { $0.source == source }.count)")
+        }
+
+        let current = SessionEstimator.totals(of: SessionEstimator.sessions(from: read.commits, for: settings))
+        let fusion = FusionEstimator.totals(
+            of: FusionEstimator.spans(commits: commits, signals: signals) { settings.key(for: $0) })
+
+        print("\nPor proyecto (actual, fusión)")
+        for key in Set(current.keys).union(fusion.keys).sorted(by: { settings.name(of: $0) < settings.name(of: $1) }) {
+            print("    \(settings.name(of: key))  \(hours(current[key] ?? 0))  \(hours(fusion[key] ?? 0))")
+        }
+        let totals = [current, fusion].map { hours($0.values.reduce(0, +)) }
+        print("Total  \(totals[0])  \(totals[1])")
     }
 
     private static func signedHours(_ duration: TimeInterval) -> String {
