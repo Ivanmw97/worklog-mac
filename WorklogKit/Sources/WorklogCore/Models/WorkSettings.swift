@@ -14,6 +14,8 @@ public struct Repository: Codable, Sendable, Hashable, Identifiable {
     public var customName: String?
     public var isIncluded: Bool
     public var projectID: UUID?
+    /// Carpetas donde estuvo antes: su historial de actividad se quedó allí.
+    public var previousPaths: [String]?
 
     public var id: String { path }
 
@@ -40,6 +42,8 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     public var hasCompletedSetup: Bool
     // Opcional para poder leer ajustes guardados antes de que existiera.
     public var billing: Billing?
+    // Sin valor no se lee nada fuera de Git: cada fuente la activa la persona.
+    public var activitySources: Set<String>?
 
     public init(repositoryPaths: [String] = [], emails: [String] = [], hasCompletedSetup: Bool = false) {
         projects = []
@@ -55,6 +59,29 @@ public struct WorkSettings: Codable, Sendable, Equatable {
             maximumGap: TimeInterval(maximumGapMinutes * 60),
             leadTime: TimeInterval(leadMinutes * 60)
         )
+    }
+
+    public func reads(_ source: ActivitySignal.Source) -> Bool {
+        activitySources?.contains(source.rawValue) == true
+    }
+
+    public mutating func setReads(_ source: ActivitySignal.Source, _ isOn: Bool) {
+        var sources = activitySources ?? []
+        if isOn {
+            sources.insert(source.rawValue)
+        } else {
+            sources.remove(source.rawValue)
+        }
+        activitySources = sources
+    }
+
+    /// Cada carpeta antigua de un repo a la vista, con la ruta actual a la que pertenece.
+    public var previousFolders: [String: String] {
+        repositories.filter(isVisible).reduce(into: [:]) { folders, repository in
+            for path in repository.previousPaths ?? [] {
+                folders[path] = repository.path
+            }
+        }
     }
 
     public var billingOrDefault: Billing { billing ?? Billing() }
