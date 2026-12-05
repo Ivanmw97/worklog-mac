@@ -4,6 +4,8 @@ Todos los cambios importantes de Worklog se anotan aquí.
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-05
+
 ### Corregido
 
 - El cronómetro de la barra de menús muestra los segundos y ya no parece parado al arrancar.
@@ -41,4 +43,5 @@ Primera versión, solo para macOS.
 - La ventana del informe no vuelve a leer la moneda y el impuesto por defecto hasta que se reabre.
 - Las traducciones de los informes no las ha revisado un hablante nativo.
 
+[0.2.0]: https://github.com/Ivanmw97/worklog-mac/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Ivanmw97/worklog-mac/releases/tag/v0.1.0

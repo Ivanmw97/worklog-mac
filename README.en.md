@@ -7,7 +7,7 @@
 
 <p><a href="README.md">Español</a> &nbsp;·&nbsp; <b>English</b></p>
 
-<p><a href="#features">Features</a> &nbsp;·&nbsp; <a href="#privacy">Privacy</a> &nbsp;·&nbsp; <a href="#architecture">Architecture</a> &nbsp;·&nbsp; <a href="LICENSE">License</a> &nbsp;·&nbsp; <a href="https://github.com/Ivanmw97/worklog-mac/releases/latest">Version 0.1.0</a></p>
+<p><a href="#features">Features</a> &nbsp;·&nbsp; <a href="#privacy">Privacy</a> &nbsp;·&nbsp; <a href="#architecture">Architecture</a> &nbsp;·&nbsp; <a href="LICENSE">License</a> &nbsp;·&nbsp; <a href="https://github.com/Ivanmw97/worklog-mac/releases/latest">Version 0.2.0</a></p>
 
 <br>
 
