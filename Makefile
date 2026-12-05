@@ -30,13 +30,16 @@ test-app: ## Pruebas de la app
 build: ## Compila la app
 	@set -o pipefail; $(XCODEBUILD) build 2>&1 | tee build-output.txt
 
+# Si la app sigue en la barra de menús, `open` mostraría la versión anterior.
 run: build ## Compila y abre la app
+	@pkill -x Worklog || true
+	@sleep 1
 	open $(APP)
 
 demo: build ## Abre la app con datos inventados
 	@if pgrep -xq Worklog; then echo "Cierra Worklog antes de abrir la demo."; exit 1; fi
 	python3 scripts/demo.py $(DEMO)
-	WORKLOG_DATA_DIR="$(DEMO)/data" $(APP)/Contents/MacOS/Worklog
+	WORKLOG_DATA_DIR="$(DEMO)/data" WORKLOG_DEMO_CALENDAR=1 $(APP)/Contents/MacOS/Worklog
 
 install: ## Compila en modo Release y copia la app en Aplicaciones
 	@set -o pipefail; $(XCODEBUILD) -configuration Release build 2>&1 | tee build-output.txt
@@ -48,7 +51,7 @@ install: ## Compila en modo Release y copia la app en Aplicaciones
 screenshots: build ## Abre la demo, captura sus ventanas en docs/images y la cierra
 	@if pgrep -xq Worklog; then echo "Cierra Worklog antes de hacer las capturas."; exit 1; fi
 	python3 scripts/demo.py $(DEMO)
-	WORKLOG_DATA_DIR="$(DEMO)/data" WORKLOG_SCREENSHOTS="$(CURDIR)/docs/images" \
+	WORKLOG_DATA_DIR="$(DEMO)/data" WORKLOG_SCREENSHOTS="$(CURDIR)/docs/images" WORKLOG_DEMO_CALENDAR=1 \
 	$(APP)/Contents/MacOS/Worklog -ApplePersistenceIgnoreState YES
 
 format: ## Formatea el código con swift format

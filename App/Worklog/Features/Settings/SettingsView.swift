@@ -1,11 +1,18 @@
 import SwiftUI
 import WorklogCore
 
+enum SettingsTab: String {
+    case projects, emails, billing, estimation
+
+    static let storageKey = "settingsTab"
+}
+
 struct SettingsView: View {
     static let windowID = "settings"
 
     let model: AppModel
 
+    @AppStorage(SettingsTab.storageKey) private var tab = SettingsTab.projects
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
 
@@ -18,15 +25,19 @@ struct SettingsView: View {
                     .padding(10)
             }
 
-            TabView {
+            TabView(selection: $tab) {
                 ProjectSettingsView(model: model)
                     .tabItem { Text("Proyectos") }
+                    .tag(SettingsTab.projects)
                 EmailSettingsView(model: model)
                     .tabItem { Text("Emails") }
+                    .tag(SettingsTab.emails)
                 BillingSettingsView(model: model)
                     .tabItem { Text("Facturación") }
+                    .tag(SettingsTab.billing)
                 estimation
                     .tabItem { Text("Estimación") }
+                    .tag(SettingsTab.estimation)
             }
             .padding(.top, 10)
         }
@@ -43,9 +54,17 @@ struct SettingsView: View {
                     LabeledContent("Tiempo antes del primer commit", value: "\(model.settings.leadMinutes) min")
                 }
             } footer: {
-                Text("Las horas que hayas corregido no cambian.")
-                    .foregroundStyle(.secondary)
+                Text(
+                    model.settings.usesActivitySources
+                        ? "Con otras fuentes activadas estos dos valores no se usan. Las horas que hayas corregido no cambian."
+                        : "Las horas que hayas corregido no cambian."
+                )
+                .foregroundStyle(.secondary)
             }
+            .disabled(model.settings.usesActivitySources)
+
+            ActivitySourcesSection(model: model)
+            CalendarSection(model: model)
 
             Section {
                 Button("Repetir asistente inicial") {

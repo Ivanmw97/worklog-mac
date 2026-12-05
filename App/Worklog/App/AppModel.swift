@@ -2,11 +2,13 @@ import Foundation
 import Observation
 import WorklogCore
 import WorklogGit
+import WorklogSources
 
 /// Lo que otra parte de la app pide mostrar en la ventana de horas.
 enum DraftRequest: Equatable {
     case entry(String)
     case newEntry
+    case meetings
     case project(String)
 }
 
@@ -34,6 +36,14 @@ final class AppModel {
 
     private var commits: [Commit] = []
     private var sessions: [WorkSession] = []
+    private(set) var signals: [ActivitySignal] = []
+    private var discovered: [String] = []
+    private let calendarReader = CalendarReader()
+    private(set) var calendarPermission = CalendarReader.permission
+    private(set) var calendars: [CalendarInfo] = []
+    private var events: [CalendarEvent] = []
+    /// `make demo`: reuniones inventadas en lugar del calendario del Mac.
+    let usesExampleCalendar = ProcessInfo.processInfo.environment["WORKLOG_DEMO_CALENDAR"] != nil
     private var book = EntryBook()
     private let store: EntryStore
     private let settingsStore: SettingsStore
@@ -208,7 +218,8 @@ final class AppModel {
     }
 
     private func rebuildDraft() {
-        draft = DraftBuilder.draft(sessions: sessions, stored: book.entries, settings: settings)
+        let worked = meetings
+        draft = DraftBuilder.draft(sessions: sessions, stored: book.entries, settings: settings, events: worked)
     }
 
     @discardableResult
@@ -223,9 +234,15 @@ final class AppModel {
             savingError = "No se pudo guardar: \(error.localizedDescription)"
             return false
         }
-        let needsReading = updated.includedPaths != settings.includedPaths
+        let needsReading =
+            updated.includedPaths != settings.includedPaths || updated.activitySources != settings.activitySources
+            || updated.previousFolders != settings.previousFolders || updated.rootFolders != settings.rootFolders
+        let calendarsChanged = updated.calendarIDs != settings.calendarIDs
         settings = updated
         savingError = nil
+        if calendarsChanged {
+            readCalendar()
+        }
         estimate()
         if needsReading {
             Task { await reload() }
@@ -258,20 +275,90 @@ final class AppModel {
     func reload() async {
         latestLoad += 1
         let load = latestLoad
-        let paths = settings.includedPaths
+        let current = settings
         isLoading = true
 
-        let result = await Task.detached { GitRepositoryReader().read(paths) }.value
+        let (result, found, inRoots) = await Task.detached {
+            let (result, found) = Self.read(current)
+            let scanner = RepositoryScanner()
+            let inRoots = (current.rootFolders ?? []).flatMap {
+                scanner.repositories(in: URL(fileURLWithPath: $0))
+            }
+            return (result, found, inRoots)
+        }.value
 
         // Una lectura anterior que termine tarde no debe pisar a la más reciente.
         guard load == latestLoad else { return }
 
         commits = result.commits
+        signals = found
+        discovered = inRoots
+        readCalendar()
         errors = result.errors
         authors = Author.ranked(in: commits)
         estimate()
         lastReadAt = .now
         isLoading = false
+    }
+
+    private nonisolated static func read(_ settings: WorkSettings) -> (RepositoryRead, [ActivitySignal]) {
+        let reader = GitRepositoryReader()
+        let result = reader.read(settings.includedPaths)
+        var signals = ActivityCollector().signals(for: settings)
+        if settings.reads(.reflog) {
+            // Un repo ilegible ya sale en los errores de la lectura de commits.
+            signals += settings.includedPaths.flatMap {
+                (try? reader.activity(at: URL(fileURLWithPath: $0))) ?? []
+            }
+        }
+        return (result, signals)
+    }
+
+    /// Repos aparecidos en las carpetas raíz que esperan una respuesta.
+    var newRepositories: [String] {
+        var seen: Set<String> = []
+        return settings.unreviewed(discovered).filter { seen.insert($0).inserted }
+    }
+
+    func recentMarks(from source: ActivitySignal.Source) -> Int {
+        let since = Date.now.addingTimeInterval(-30 * 24 * 3600)
+        return signals.filter { $0.source == source && $0.date >= since }.count
+    }
+
+    /// Reuniones de los calendarios elegidos que pueden ser trabajo.
+    var meetings: [CalendarEvent] {
+        CalendarRules.worked(events, calendars: chosenCalendars, until: .now)
+    }
+
+    private var chosenCalendars: Set<String> {
+        usesExampleCalendar ? [ExampleMeetings.calendarID] : settings.calendarIDs ?? []
+    }
+
+    var hasCalendar: Bool {
+        usesExampleCalendar || (calendarPermission == .granted && !chosenCalendars.isEmpty)
+    }
+
+    func connectCalendar() async {
+        await CalendarReader.requestAccess()
+        calendarReader.reset()
+        readCalendar()
+        rebuildDraft()
+    }
+
+    private func readCalendar() {
+        if usesExampleCalendar {
+            let names = settings.keys.map { settings.name(of: $0) }
+            events = ExampleMeetings.events(naming: names, now: .now)
+            return
+        }
+        calendarPermission = CalendarReader.permission
+        guard calendarPermission == .granted else {
+            calendars = []
+            events = []
+            return
+        }
+        calendars = calendarReader.calendars()
+        events = calendarReader.events(in: settings.calendarIDs ?? [], days: 90)
     }
 
     func name(of key: String) -> String {
@@ -280,7 +367,7 @@ final class AppModel {
 
     private func estimate() {
         // Los repos recién excluidos siguen en memoria hasta que termina la siguiente lectura.
-        sessions = SessionEstimator.sessions(from: commits, for: settings)
+        sessions = SessionEstimator.sessions(from: commits, signals: signals, for: settings)
         rebuildDraft()
     }
 }

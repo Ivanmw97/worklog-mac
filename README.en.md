@@ -7,11 +7,13 @@
 
 <p><a href="README.md">Español</a> &nbsp;·&nbsp; <b>English</b></p>
 
-<p><a href="#features">Features</a> &nbsp;·&nbsp; <a href="#privacy">Privacy</a> &nbsp;·&nbsp; <a href="#architecture">Architecture</a> &nbsp;·&nbsp; <a href="LICENSE">License</a> &nbsp;·&nbsp; <a href="https://github.com/Ivanmw97/worklog-mac/releases/latest">Version 0.1.0</a></p>
+<p><a href="#features">Features</a> &nbsp;·&nbsp; <a href="#privacy">Privacy</a> &nbsp;·&nbsp; <a href="#architecture">Architecture</a> &nbsp;·&nbsp; <a href="LICENSE">License</a> &nbsp;·&nbsp; <a href="https://github.com/Ivanmw97/worklog-mac/releases/latest">Version 0.2.0</a></p>
 
 <br>
 
 <img src="docs/images/borrador.png" width="840" alt="Draft of hours with the editor open">
+
+<img src="docs/images/reuniones.png" width="840" alt="Week of meetings, each one in its project color">
 
 </div>
 
@@ -27,6 +29,8 @@ The app's interface is currently in Spanish only. Reports can be exported in Spa
 </picture>
 
 </div>
+
+**New in 0.2.0:** meetings from your calendar, optional activity sources, root folders with all their repos, and a day filter.
 
 Estimated hours are a **draft** that you review. A pro forma is **not an invoice**.
 
@@ -48,9 +52,19 @@ Estimated hours are a **draft** that you review. A pro forma is **not an invoice
 
 ## Privacy
 
-Your data stays on your Mac.
+Today Worklog works without an account and your data stays on your Mac. An optional account is planned to also use it from the web, mobile or Windows; without it everything keeps working the same.
 
 - The app has no networking code and no third-party dependencies, and it does not upload your code.
+- Activity sources are off by default and enabled in Settings (Ajustes › Estimación). Only time and folder are used:
+
+| Source | What Worklog opens |
+|---|---|
+| Git history | The reflog of your included repos |
+| VS Code saves | The index of the editor's local history |
+| Claude Code messages | Session files, which contain the conversation; the text is not stored |
+
+- Calendars are read with macOS permission, only the ones you select, and are never modified. An event title is stored when you save its hours or answer which project it belongs to.
+- If you moved a repo, add its previous folder in Ajustes › Proyectos.
 - It reads repos with the installed Git and never runs `fetch`.
 - Data is stored in `~/Library/Application Support/Worklog/`.
 
@@ -63,6 +77,8 @@ The rules live in a Swift package, separate from the UI. The app follows an MV p
 ```mermaid
 graph TD
     App["App · SwiftUI"] --> Git["WorklogGit · reads repos"]
+    App --> Sources["WorklogSources · other sources"]
+    Sources --> Core
     App --> Core["WorklogCore · rules and data"]
     CLI["worklog-cli"] --> Git
     CLI --> Core

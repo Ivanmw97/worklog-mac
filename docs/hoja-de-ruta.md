@@ -1,6 +1,6 @@
 # Hoja de ruta
 
-Propuesta de trabajo para Worklog (Mac) y Worklog Web. Nada de esto está implementado.
+Propuesta de trabajo para Worklog (Mac) y Worklog Web. En la versión 0.2.0 de Mac están las fuentes de actividad opcionales y los calendarios (parte de las fases 1 a 3); el resto está pendiente.
 
 ## Enfoque
 

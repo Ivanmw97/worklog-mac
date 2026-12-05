@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* WorklogCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000011 /* WorklogCore */; };
 		A10000000000000000000002 /* WorklogGit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000012 /* WorklogGit */; };
+		A10000000000000000000003 /* WorklogSources in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000013 /* WorklogSources */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,6 +47,7 @@
 			files = (
 				A10000000000000000000001 /* WorklogCore in Frameworks */,
 				A10000000000000000000002 /* WorklogGit in Frameworks */,
+				A10000000000000000000003 /* WorklogSources in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -99,6 +101,7 @@
 			packageProductDependencies = (
 				A10000000000000000000011 /* WorklogCore */,
 				A10000000000000000000012 /* WorklogGit */,
+				A10000000000000000000013 /* WorklogSources */,
 			);
 			productName = Worklog;
 			productReference = A10000000000000000000020 /* Worklog.app */;
@@ -241,15 +244,16 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSUIElement = NO;
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Worklog lee los calendarios que marques para proponer horas. No cambia nada en ellos.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.ivanmendez.worklog;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
@@ -262,15 +266,16 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSUIElement = NO;
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Worklog lee los calendarios que marques para proponer horas. No cambia nada en ellos.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.ivanmendez.worklog;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
@@ -282,9 +287,9 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.ivanmendez.worklog.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Worklog.app/Contents/MacOS/Worklog";
@@ -297,9 +302,9 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.ivanmendez.worklog.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Worklog.app/Contents/MacOS/Worklog";
@@ -353,6 +358,10 @@
 		A10000000000000000000012 /* WorklogGit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WorklogGit;
+		};
+		A10000000000000000000013 /* WorklogSources */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WorklogSources;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

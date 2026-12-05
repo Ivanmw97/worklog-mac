@@ -59,6 +59,13 @@ extension View {
                 to: directory.appending(path: "borrador.png")
             )
 
+            model.request = .meetings
+            try await capture(
+                window(DraftView.windowID),
+                size: CGSize(width: 1400, height: 880),
+                to: directory.appending(path: "reuniones.png")
+            )
+
             guard let project = model.settings.projects.first else {
                 throw Failure(errorDescription: "La demo no tiene proyectos.")
             }

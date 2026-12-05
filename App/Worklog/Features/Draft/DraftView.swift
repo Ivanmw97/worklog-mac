@@ -1,6 +1,10 @@
 import SwiftUI
 import WorklogCore
 
+enum DraftSection {
+    case hours, meetings
+}
+
 enum EditorSelection: Equatable {
     case entry(String)
     case new
@@ -12,10 +16,14 @@ struct DraftView: View {
     let model: AppModel
 
     @State private var chosenMonth: Date?
+    @State private var chosenDay: Date?
     @State private var project: String?
     @State private var selection: EditorSelection?
+    @State private var section = DraftSection.hours
 
     @Environment(\.openWindow) private var openWindow
+    @AppStorage("howItWorksSeen") private var hasSeenGuide = false
+    @State private var isShowingGuide = false
 
     var body: some View {
         if model.settings.hasCompletedSetup {
@@ -31,46 +39,25 @@ struct DraftView: View {
                 model: model,
                 entries: monthEntries,
                 project: $project,
-                showSettings: { openWindow(id: SettingsView.windowID) }
+                section: $section,
+                showSettings: { openWindow(id: SettingsView.windowID) },
+                showGuide: { isShowingGuide = true }
             )
             .navigationSplitViewColumnWidth(min: 190, ideal: 230, max: 340)
         } detail: {
-            VStack(alignment: .leading, spacing: 16) {
-                errors
-                DraftMonthHeader(month: month, months: months, move: { move(to: $0) })
-                DraftSummary(
-                    model: model,
-                    entries: visibleEntries,
-                    project: project,
-                    month: month,
-                    add: { selection = .new }
-                )
-                TimerCard(model: model, review: { reveal($0) }, onStop: { reveal($0) })
-                DraftEntryList(
-                    model: model,
-                    entries: visibleEntries,
-                    hidden: hiddenEntries,
-                    selection: $selection
-                )
+            switch section {
+            case .hours: hours
+            case .meetings: MeetingsView(model: model)
             }
-            .padding(20)
-            // En ventanas anchas las filas no se estiran hasta ser difíciles de leer.
-            .frame(maxWidth: 860, maxHeight: .infinity, alignment: .topLeading)
-            .frame(maxWidth: .infinity)
-            .inspector(
-                isPresented: Binding(
-                    get: { selection != nil },
-                    set: { if !$0 { selection = nil } }
-                )
-            ) {
-                editor
-                    .inspectorColumnWidth(min: 280, ideal: 360, max: 480)
-            }
-            .toolbar {
-                Button("Actualizar", systemImage: "arrow.clockwise") {
-                    Task { await model.reload() }
-                }
-                .disabled(model.isLoading)
+        }
+        .sheet(isPresented: $isShowingGuide) {
+            HowItWorks { isShowingGuide = false }
+        }
+        .onAppear {
+            // En las capturas automáticas la guía taparía la ventana.
+            if !hasSeenGuide, ProcessInfo.processInfo.environment["WORKLOG_SCREENSHOTS"] == nil {
+                hasSeenGuide = true
+                isShowingGuide = true
             }
         }
         .onChange(of: model.settings.keys) {
@@ -88,21 +75,73 @@ struct DraftView: View {
         }
     }
 
+    private var hours: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            errors
+            NewRepositoriesHint(model: model)
+            SourcesHint(model: model)
+            DraftMonthHeader(month: month, months: months, move: { move(to: $0) }, days: days, day: $chosenDay)
+            DraftSummary(
+                model: model,
+                entries: visibleEntries,
+                project: project,
+                month: month,
+                add: { selection = .new },
+                reveal: { reveal($0) }
+            )
+            DraftEntryList(
+                model: model,
+                entries: visibleEntries,
+                hidden: hiddenEntries,
+                pending: model.draft.pending.filter {
+                    Calendar.current.isDate($0.start, equalTo: month, toGranularity: .month) && isShown($0.start)
+                },
+                selection: $selection
+            )
+        }
+        .padding(20)
+        // En ventanas anchas las filas no se estiran hasta ser difíciles de leer.
+        // Sin altura mínima, lo que no quepa se corta por abajo en vez de empujar toda la ventana.
+        .frame(maxWidth: 860, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity)
+        .inspector(
+            isPresented: Binding(
+                get: { selection != nil },
+                set: { if !$0 { selection = nil } }
+            )
+        ) {
+            editor
+                .inspectorColumnWidth(min: 280, ideal: 360, max: 480)
+        }
+        .toolbar {
+            Button("Actualizar", systemImage: "arrow.clockwise") {
+                Task { await model.reload() }
+            }
+            .disabled(model.isLoading)
+        }
+    }
+
     private func handleRequest() {
         guard let request = model.request else { return }
         model.request = nil
+        section = .hours
 
         switch request {
+        case .meetings:
+            section = .meetings
+            selection = nil
         case .entry(let id):
             if let entry = model.draft.entries.first(where: { $0.id == id }) {
                 show(id, startingAt: entry.start)
             }
         case .newEntry:
             chosenMonth = monthStart(of: .now)
+            chosenDay = nil
             project = nil
             selection = .new
         case .project(let key):
             chosenMonth = monthStart(of: .now)
+            chosenDay = nil
             project = key
             selection = nil
         }
@@ -155,6 +194,7 @@ struct DraftView: View {
 
     private func show(_ id: String, startingAt start: Date) {
         chosenMonth = monthStart(of: start)
+        chosenDay = nil
         if model.draft.entries.first(where: { $0.id == id })?.project != project {
             project = nil
         }
@@ -172,6 +212,7 @@ struct DraftView: View {
 
     private func move(to newMonth: Date?) {
         chosenMonth = newMonth
+        chosenDay = nil
         selection = nil
     }
 
@@ -181,7 +222,8 @@ struct DraftView: View {
 
     private var months: [Date] {
         let withEntries = (model.draft.entries + model.draft.hidden).map { monthStart(of: $0.start) }
-        return Set(withEntries + [monthStart(of: .now)]).sorted()
+        let withQuestions = model.draft.pending.map { monthStart(of: $0.start) }
+        return Set(withEntries + withQuestions + [monthStart(of: .now)]).sorted()
     }
 
     private var month: Date {
@@ -195,14 +237,33 @@ struct DraftView: View {
     }
 
     private var visibleEntries: [DraftEntry] {
-        monthEntries.filter { project == nil || $0.project == project }
+        monthEntries.filter { (project == nil || $0.project == project) && isShown($0.start) }
     }
 
     private var hiddenEntries: [DraftEntry] {
-        model.draft.hidden.starting(in: .month, of: month)
+        model.draft.hidden.starting(in: .month, of: month).filter { isShown($0.start) }
+    }
+
+    private func isShown(_ date: Date) -> Bool {
+        chosenDay.map { Calendar.current.isDate(date, inSameDayAs: $0) } ?? true
+    }
+
+    /// Días del mes que tienen algo que ver, del más reciente al más antiguo.
+    private var days: [Date] {
+        let dates =
+            monthEntries.filter { project == nil || $0.project == project }.map(\.start)
+            + model.draft.pending.map(\.start).filter {
+                Calendar.current.isDate($0, equalTo: month, toGranularity: .month)
+            }
+        let found = Set(dates.map { Calendar.current.startOfDay(for: $0) })
+        // El día elegido sigue en la lista aunque al cambiar de proyecto se quede vacío.
+        return found.union([chosenDay].compactMap { $0 }).sorted(by: >)
     }
 
     private var defaultStart: Date {
+        if let chosenDay, !Calendar.current.isDateInToday(chosenDay) {
+            return Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: chosenDay) ?? chosenDay
+        }
         if Calendar.current.isDate(month, equalTo: .now, toGranularity: .month) {
             return Date.now.addingTimeInterval(-3600)
         }

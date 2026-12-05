@@ -19,13 +19,7 @@ struct ProjectSettingsView: View {
         .disabled(!model.canEdit)
         .removalDialog(of: $removed, in: model)
         .sheet(isPresented: $isAdding) {
-            VStack(spacing: 12) {
-                RepoPicker(model: model)
-                Button("Listo") { isAdding = false }
-                    .keyboardShortcut(.defaultAction)
-            }
-            .padding()
-            .frame(width: 480, height: 400)
+            RepoPickerSheet(model: model) { isAdding = false }
         }
     }
 
@@ -178,23 +172,27 @@ struct ProjectSettingsView: View {
     private func members(of project: Project) -> some View {
         Section {
             ForEach(model.settings.repositories(in: project)) { repository in
-                HStack {
-                    Toggle(
-                        isOn: Binding(
-                            get: { repository.isIncluded },
-                            set: { included in
-                                model.update { $0.updateRepository(repository.path) { $0.isIncluded = included } }
-                            }
-                        )
-                    ) {
-                        Text(model.name(of: repository.path))
-                        path(repository.path)
+                // Una sola fila por repo: dos listas con los mismos repos se mezclan al dibujarse.
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Toggle(
+                            isOn: Binding(
+                                get: { repository.isIncluded },
+                                set: { included in
+                                    model.update { $0.updateRepository(repository.path) { $0.isIncluded = included } }
+                                }
+                            )
+                        ) {
+                            Text(model.name(of: repository.path))
+                            path(repository.path)
+                        }
+                        Spacer()
+                        Button("Sacar") {
+                            model.update { $0.updateRepository(repository.path) { $0.projectID = nil } }
+                        }
+                        .help("Vuelve a tener su propia fila")
                     }
-                    Spacer()
-                    Button("Sacar") {
-                        model.update { $0.updateRepository(repository.path) { $0.projectID = nil } }
-                    }
-                    .help("Vuelve a tener su propia fila")
+                    PreviousFolders(model: model, repository: repository)
                 }
             }
 
@@ -217,6 +215,7 @@ struct ProjectSettingsView: View {
     private func folder(of repository: Repository) -> some View {
         Section("Repo") {
             path(repository.path)
+            PreviousFolders(model: model, repository: repository)
 
             Menu("Juntar con otros repos") {
                 ForEach(model.settings.projects.filter { $0.isHidden != true }) { project in

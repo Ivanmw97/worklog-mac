@@ -6,6 +6,7 @@ struct DraftEntryList: View {
     let model: AppModel
     let entries: [DraftEntry]
     let hidden: [DraftEntry]
+    var pending: [CalendarEvent] = []
     @Binding var selection: EditorSelection?
 
     var body: some View {
@@ -25,6 +26,10 @@ struct DraftEntryList: View {
         ScrollView {
             // Sin carga perezosa: el desplazamiento no encuentra filas que aún no se han creado.
             VStack(alignment: .leading, spacing: 8) {
+                if !pending.isEmpty {
+                    PendingEvents(model: model, events: pending)
+                }
+
                 if model.isLoading && model.draft.entries.isEmpty {
                     ProgressView("Leyendo repos…")
                 } else if entries.isEmpty {

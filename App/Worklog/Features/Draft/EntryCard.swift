@@ -72,13 +72,15 @@ struct EntryCard: View {
 
     private var originTitle: String {
         if entry.isTimed { return "Cronómetro" }
-        if entry.origin == .estimated { return "Estimada" }
+        if entry.origin == .estimated { return entry.isFromCalendar ? "Calendario" : "Estimada" }
         return entry.origin == .manual ? "A mano" : "Revisada"
     }
 
     private var detail: String {
         if !entry.note.isEmpty { return entry.note.replacingOccurrences(of: "\n", with: " ") }
-        guard let first = entry.commits.first else { return "Sin descripción" }
+        guard let first = entry.commits.first else {
+            return entry.markCount > 0 ? "Actividad sin commits" : "Sin descripción"
+        }
         return entry.commits.count == 1 ? first.subject : "Commits: \(entry.commits.count) · \(first.subject)"
     }
 
