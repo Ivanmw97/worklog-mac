@@ -4,6 +4,10 @@ Todos los cambios importantes de Worklog se anotan aquí.
 
 ## [Sin publicar]
 
+### Corregido
+
+- El cronómetro de la barra de menús muestra los segundos y ya no parece parado al arrancar.
+
 ### Añadido
 
 - Fuentes de actividad opcionales (historial de Git, guardados de VS Code y mensajes a Claude Code) para proponer horas mejor, también cuando no hay commits.
