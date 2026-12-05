@@ -50,6 +50,10 @@ struct EntryEditor: View {
                     field("Cuándo") { EntryTimesField(start: $start, end: $end) }
                     field("Descripción") { noteEditor }
 
+                    if let entry, entry.origin == .estimated {
+                        EstimateBasis(model: model, entry: entry)
+                    }
+
                     if let commits = entry?.commits, !commits.isEmpty {
                         field("Commits: \(commits.count)") {
                             ForEach(commits) { commit in

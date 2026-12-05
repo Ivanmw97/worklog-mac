@@ -15,6 +15,9 @@ public struct TimeBlock: Sendable, Equatable {
     public let start: Date
     public internal(set) var end: Date
     public internal(set) var commits: [Commit]
+    public internal(set) var marks: [ActivitySignal] = []
+    /// El final puede ir más allá del último commit: lo decide la actividad observada.
+    public internal(set) var isFused = false
 
     public var duration: TimeInterval { end.timeIntervalSince(start) }
 }

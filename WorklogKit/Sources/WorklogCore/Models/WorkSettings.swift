@@ -14,6 +14,8 @@ public struct Repository: Codable, Sendable, Hashable, Identifiable {
     public var customName: String?
     public var isIncluded: Bool
     public var projectID: UUID?
+    /// Carpetas donde estuvo antes: su historial de actividad se quedó allí.
+    public var previousPaths: [String]?
 
     public var id: String { path }
 
@@ -40,6 +42,11 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     public var hasCompletedSetup: Bool
     // Opcional para poder leer ajustes guardados antes de que existiera.
     public var billing: Billing?
+    // Sin valor no se lee nada fuera de Git: cada fuente la activa la persona.
+    public var activitySources: Set<String>?
+    // Opcionales para poder leer ajustes guardados antes de que existieran.
+    public private(set) var rootFolders: [String]?
+    public private(set) var dismissedPaths: [String]?
 
     public init(repositoryPaths: [String] = [], emails: [String] = [], hasCompletedSetup: Bool = false) {
         projects = []
@@ -55,6 +62,60 @@ public struct WorkSettings: Codable, Sendable, Equatable {
             maximumGap: TimeInterval(maximumGapMinutes * 60),
             leadTime: TimeInterval(leadMinutes * 60)
         )
+    }
+
+    public func reads(_ source: ActivitySignal.Source) -> Bool {
+        activitySources?.contains(source.rawValue) == true
+    }
+
+    /// Recuerda una carpeta raíz. Lo que ya había y no se marcó no se vuelve a proponer.
+    public mutating func addRoot(_ root: String, found: [String]) {
+        if rootFolders?.contains(root) != true {
+            rootFolders = (rootFolders ?? []) + [root]
+        }
+        dismiss(found.filter { repository(at: $0) == nil })
+    }
+
+    /// Deja de vigilar la carpeta. Los repos ya añadidos se quedan.
+    public mutating func removeRoot(_ root: String) {
+        rootFolders?.removeAll { $0 == root }
+    }
+
+    public mutating func dismiss(_ paths: [String]) {
+        let known = Set(dismissedPaths ?? [])
+        let added = paths.filter { !known.contains($0) }
+        if !added.isEmpty {
+            dismissedPaths = (dismissedPaths ?? []) + added
+        }
+    }
+
+    /// De los repos encontrados en las raíces, los que aún no se han añadido ni descartado.
+    public func unreviewed(_ found: [String]) -> [String] {
+        let dismissed = Set(dismissedPaths ?? [])
+        return found.filter { repository(at: $0) == nil && !dismissed.contains($0) }
+    }
+
+    public var usesActivitySources: Bool {
+        ActivitySignal.Source.allCases.contains(where: reads)
+    }
+
+    public mutating func setReads(_ source: ActivitySignal.Source, _ isOn: Bool) {
+        var sources = activitySources ?? []
+        if isOn {
+            sources.insert(source.rawValue)
+        } else {
+            sources.remove(source.rawValue)
+        }
+        activitySources = sources
+    }
+
+    /// Cada carpeta antigua de un repo a la vista, con la ruta actual a la que pertenece.
+    public var previousFolders: [String: String] {
+        repositories.filter(isVisible).reduce(into: [:]) { folders, repository in
+            for path in repository.previousPaths ?? [] {
+                folders[path] = repository.path
+            }
+        }
     }
 
     public var billingOrDefault: Billing { billing ?? Billing() }
@@ -121,6 +182,7 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     /// Olvida la fila y sus repos. Las carpetas y Git no se tocan.
     public mutating func delete(_ key: String) {
         let owned = references(of: key)
+        dismiss(repositories.map(\.path).filter(owned.contains))
         repositories.removeAll { owned.contains($0.path) }
         projects.removeAll { $0.key == key }
         for reference in owned {
@@ -129,12 +191,15 @@ public struct WorkSettings: Codable, Sendable, Equatable {
     }
 
     public mutating func add(paths: [String]) {
+        dismissedPaths?.removeAll(where: paths.contains)
         for path in paths where !repositories.contains(where: { $0.path == path }) {
             repositories.append(Repository(path: path))
         }
     }
 
     public mutating func removeRepository(_ path: String) {
+        // Quitado a propósito: aunque siga dentro de una raíz, no es una novedad.
+        dismiss([path])
         repositories.removeAll { $0.path == path }
     }
 

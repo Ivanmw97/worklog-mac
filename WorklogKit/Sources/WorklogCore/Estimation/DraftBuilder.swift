@@ -5,6 +5,7 @@ public enum DraftBuilder {
     private static let burstWindow: TimeInterval = 120
     // Con menos de un minuto no se ve en pantalla qué habría que corregir.
     private static let minimumOverlap: TimeInterval = 60
+    private static let minimumDuration: TimeInterval = 60
 
     public static func draft(
         sessions: [WorkSession],
@@ -32,7 +33,16 @@ public enum DraftBuilder {
         var absorbed: [String: [Commit]] = [:]
         let estimated = sessions.flatMap { session in
             session.blocks.enumerated().flatMap { index, block in
-                estimatedEntries(
+                if block.isFused {
+                    return fusedEntries(
+                        in: block,
+                        excluding: claimed,
+                        decided: saved.filter { !$0.isTimed && $0.project == block.project },
+                        timed: timed.filter { $0.project == block.project },
+                        absorbed: &absorbed
+                    )
+                }
+                return estimatedEntries(
                     in: block,
                     opensSession: index == 0,
                     excluding: claimed,
@@ -105,6 +115,89 @@ public enum DraftBuilder {
             }
         }
         closeRun()
+        return entries
+    }
+
+    private struct Evidence {
+        let date: Date
+        let key: String
+        let repository: String
+        let commit: Commit?
+    }
+
+    private static func fusedEntries(
+        in block: TimeBlock,
+        excluding claimed: Set<String>,
+        decided: [DraftEntry],
+        timed: [DraftEntry],
+        absorbed: inout [String: [Commit]]
+    ) -> [DraftEntry] {
+        let evidence =
+            (block.commits.map {
+                Evidence(date: $0.authorDate, key: $0.fingerprint, repository: $0.repository, commit: $0)
+            }
+            + block.marks.map { Evidence(date: $0.date, key: $0.key, repository: $0.repository, commit: nil) })
+            .sorted { ($0.date, $0.key) < ($1.date, $1.key) }
+        // Las marcas anteriores a un commit ya corregido forman parte de esa corrección.
+        let lastClaimed = block.commits.filter { claimed.contains($0.fingerprint) }.map(\.authorDate).max()
+
+        var entries: [DraftEntry] = []
+        var run: [Evidence] = []
+        var runStart = block.start
+
+        func closeRun(at end: Date) {
+            defer { run = [] }
+            guard let first = run.first, end.timeIntervalSince(runStart) >= minimumDuration else { return }
+            let commits = run.compactMap(\.commit)
+            entries.append(
+                DraftEntry(
+                    id: "estimated-\(first.key)",
+                    storedID: nil,
+                    origin: .estimated,
+                    project: block.project,
+                    reference: first.repository,
+                    start: runStart,
+                    end: end,
+                    activity: "",
+                    note: "",
+                    commits: commits,
+                    commitKeys: run.map(\.key)
+                ))
+        }
+
+        func cut() {
+            if let last = run.last {
+                closeRun(at: last.date)
+            }
+        }
+
+        for item in evidence {
+            let owner = decided.first { $0.start <= item.date && item.date <= $0.end }
+            let isCorrected = item.commit == nil && (owner != nil || lastClaimed.map { item.date <= $0 } == true)
+
+            if claimed.contains(item.key) || isCorrected {
+                cut()
+                runStart = max(runStart, item.date, owner?.end ?? item.date)
+            } else if let cover = timed.first(where: { $0.start <= item.date && item.date <= $0.end }) {
+                cut()
+                if let commit = item.commit {
+                    absorbed[cover.id, default: []].append(commit)
+                }
+                runStart = max(runStart, cover.end)
+            } else {
+                for interval in timed where interval.end < item.date && interval.end > runStart {
+                    cut()
+                    runStart = interval.end
+                }
+                run.append(item)
+            }
+        }
+
+        if let last = run.last {
+            // El margen final no invade horas que ya están apuntadas.
+            let taken = (decided + timed).map(\.start).filter { $0 >= last.date }.min()
+            closeRun(at: min(block.end, taken ?? block.end))
+        }
         return entries
     }
 

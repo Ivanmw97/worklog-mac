@@ -78,7 +78,9 @@ struct EntryCard: View {
 
     private var detail: String {
         if !entry.note.isEmpty { return entry.note.replacingOccurrences(of: "\n", with: " ") }
-        guard let first = entry.commits.first else { return "Sin descripción" }
+        guard let first = entry.commits.first else {
+            return entry.markCount > 0 ? "Actividad sin commits" : "Sin descripción"
+        }
         return entry.commits.count == 1 ? first.subject : "Commits: \(entry.commits.count) · \(first.subject)"
     }
 

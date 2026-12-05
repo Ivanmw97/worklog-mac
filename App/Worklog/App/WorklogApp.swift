@@ -49,11 +49,18 @@ private struct MenuBarLabel: View {
     var body: some View {
         if let elapsed = model.elapsed {
             Image(systemName: "timer")
-            Text(
-                Duration.seconds(elapsed).formatted(
-                    .time(pattern: .hourMinute(padHourToLength: 1, roundSeconds: .down))))
+            // Con segundos, como en la ventana: solo con minutos parece parado al arrancar.
+            Text(clock(elapsed))
+                .monospacedDigit()
         } else {
             Image(systemName: "clock")
         }
+    }
+
+    private func clock(_ elapsed: TimeInterval) -> String {
+        let duration = Duration.seconds(elapsed.rounded(.down))
+        return elapsed < 3600
+            ? duration.formatted(.time(pattern: .minuteSecond))
+            : duration.formatted(.time(pattern: .hourMinuteSecond))
     }
 }

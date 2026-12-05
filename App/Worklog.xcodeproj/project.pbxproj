@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* WorklogCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000011 /* WorklogCore */; };
 		A10000000000000000000002 /* WorklogGit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000012 /* WorklogGit */; };
+		A10000000000000000000003 /* WorklogSources in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000013 /* WorklogSources */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,6 +47,7 @@
 			files = (
 				A10000000000000000000001 /* WorklogCore in Frameworks */,
 				A10000000000000000000002 /* WorklogGit in Frameworks */,
+				A10000000000000000000003 /* WorklogSources in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -99,6 +101,7 @@
 			packageProductDependencies = (
 				A10000000000000000000011 /* WorklogCore */,
 				A10000000000000000000012 /* WorklogGit */,
+				A10000000000000000000013 /* WorklogSources */,
 			);
 			productName = Worklog;
 			productReference = A10000000000000000000020 /* Worklog.app */;
@@ -353,6 +356,10 @@
 		A10000000000000000000012 /* WorklogGit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WorklogGit;
+		};
+		A10000000000000000000013 /* WorklogSources */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = WorklogSources;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

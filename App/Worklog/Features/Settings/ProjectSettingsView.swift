@@ -19,13 +19,7 @@ struct ProjectSettingsView: View {
         .disabled(!model.canEdit)
         .removalDialog(of: $removed, in: model)
         .sheet(isPresented: $isAdding) {
-            VStack(spacing: 12) {
-                RepoPicker(model: model)
-                Button("Listo") { isAdding = false }
-                    .keyboardShortcut(.defaultAction)
-            }
-            .padding()
-            .frame(width: 480, height: 400)
+            RepoPickerSheet(model: model) { isAdding = false }
         }
     }
 
@@ -198,6 +192,12 @@ struct ProjectSettingsView: View {
                 }
             }
 
+            ForEach(model.settings.repositories(in: project)) { repository in
+                LabeledContent(model.name(of: repository.path)) {
+                    PreviousFolders(model: model, repository: repository)
+                }
+            }
+
             Menu("Añadir un repo a este proyecto") {
                 ForEach(looseRepositories) { repository in
                     Button(model.name(of: repository.path)) {
@@ -217,6 +217,7 @@ struct ProjectSettingsView: View {
     private func folder(of repository: Repository) -> some View {
         Section("Repo") {
             path(repository.path)
+            PreviousFolders(model: model, repository: repository)
 
             Menu("Juntar con otros repos") {
                 ForEach(model.settings.projects.filter { $0.isHidden != true }) { project in

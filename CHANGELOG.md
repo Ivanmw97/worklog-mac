@@ -4,6 +4,18 @@ Todos los cambios importantes de Worklog se anotan aquí.
 
 ## [Sin publicar]
 
+### Corregido
+
+- El cronómetro de la barra de menús muestra los segundos y ya no parece parado al arrancar.
+
+### Añadido
+
+- Fuentes de actividad opcionales (historial de Git, guardados de VS Code y mensajes a Claude Code) para proponer horas mejor, también cuando no hay commits.
+- Añadir carpetas y repos desde la barra lateral, con un botón o arrastrándolos.
+- Carpetas raíz: se desglosan sus repos, se pueden juntar en proyectos y se avisa cuando aparecen nuevos.
+- Carpetas anteriores por repo, para no perder la actividad al moverlo.
+- Explicaciones de qué encuentra cada fuente y cómo se calcula cada estimación.
+
 ## [0.1.0] - 2026-11-30
 
 Primera versión, solo para macOS.

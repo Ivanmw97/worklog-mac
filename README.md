@@ -49,6 +49,15 @@ Las horas estimadas son un **borrador** que tú revisas. La proforma **no es una
 Tus datos se quedan en tu Mac.
 
 - La app no tiene código de red ni dependencias externas, y no sube tu código.
+- Las fuentes de actividad vienen desactivadas y se activan en Ajustes › Estimación. Solo se usan la hora y la carpeta:
+
+| Fuente | Qué abre Worklog |
+|---|---|
+| Historial de Git | El reflog de tus repos incluidos |
+| Guardados de VS Code | El índice del historial local del editor |
+| Mensajes a Claude Code | Los archivos de sesión, que contienen la conversación; el texto no se guarda |
+
+- Si moviste un repo, añade su carpeta anterior en Ajustes › Proyectos.
 - Lee los repos con el Git instalado y no hace `fetch`.
 - Tus datos se guardan en `~/Library/Application Support/Worklog/`, fuera del repo:
 
@@ -67,6 +76,8 @@ Las reglas viven en un paquete de Swift, separadas de la interfaz. La app usa un
 ```mermaid
 graph TD
     App["App · SwiftUI"] --> Git["WorklogGit · lectura de repos"]
+    App --> Sources["WorklogSources · otras fuentes"]
+    Sources --> Core
     App --> Core["WorklogCore · reglas y datos"]
     CLI["worklog-cli"] --> Git
     CLI --> Core
