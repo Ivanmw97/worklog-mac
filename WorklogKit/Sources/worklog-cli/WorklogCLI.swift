@@ -10,6 +10,7 @@ struct WorklogCLI {
         var since: Date?
         var settings = EstimationSettings()
         var listsCommits = false
+        var measuresAccuracy = false
 
         var arguments = CommandLine.arguments.dropFirst().makeIterator()
         while let argument = arguments.next() {
@@ -28,10 +29,23 @@ struct WorklogCLI {
                 settings.leadTime = minutes(arguments.next(), for: argument)
             case "--commits":
                 listsCommits = true
+            case "--accuracy":
+                measuresAccuracy = true
             default:
                 guard !argument.hasPrefix("--") else { fail("Opción desconocida: \(argument)") }
                 paths.append(argument)
             }
+        }
+
+        if measuresAccuracy {
+            // Usa los repos y márgenes guardados: con otros no se compararía con lo que se corrigió.
+            guard CommandLine.arguments.count == 2 else { fail("--accuracy no admite más opciones ni repos") }
+            do {
+                try printAccuracy(from: WorklogFiles.resolve())
+            } catch {
+                fail(error.localizedDescription)
+            }
+            return
         }
 
         guard !paths.isEmpty else {
@@ -39,6 +53,7 @@ struct WorklogCLI {
                 """
                 Uso: worklog-cli [--email correo]... [--since AAAA-MM-DD]
                                  [--gap minutos] [--lead minutos] [--commits] repo...
+                     worklog-cli --accuracy
                 """)
         }
 
@@ -69,6 +84,42 @@ struct WorklogCLI {
         } catch {
             fail(error.localizedDescription)
         }
+    }
+
+    private static func printAccuracy(from files: WorklogFiles) throws {
+        guard let settings = try SettingsStore(url: files.settings).load() else {
+            fail("Todavía no hay ajustes guardados")
+        }
+        let book = try EntryStore(url: files.entries).load()
+        let read = GitRepositoryReader().read(settings.includedPaths)
+        for error in read.errors {
+            FileHandle.standardError.write(Data((error + "\n").utf8))
+        }
+
+        let accuracy = EstimationAccuracy.measure(
+            sessions: SessionEstimator.sessions(from: read.commits, for: settings),
+            stored: book.entries,
+            settings: settings
+        )
+
+        print("Entradas corregidas: \(accuracy.corrected.count)")
+        print("Dadas por buenas: \(accuracy.confirmed.count)")
+        print("Sin emparejar: \(accuracy.unmatched)")
+
+        guard let error = accuracy.meanAbsoluteError, let bias = accuracy.bias else { return }
+        print("Error medio por entrada: \(hours(error))")
+        print("Sesgo (estimado menos real): \(signedHours(bias))")
+
+        let date = formatter("yyyy-MM-dd")
+        print("\nPor semana (estimado, real, diferencia)")
+        for week in accuracy.weeks(calendar: .current) {
+            let totals = "\(hours(week.estimated))  \(hours(week.actual))  \(signedHours(week.difference))"
+            print("    \(date.string(from: week.start))  \(totals)")
+        }
+    }
+
+    private static func signedHours(_ duration: TimeInterval) -> String {
+        (duration < 0 ? "-" : "+") + hours(abs(duration))
     }
 
     private static func printAuthors(_ commits: [Commit]) {

@@ -36,6 +36,12 @@ Las reglas con las que se propone el borrador.
 - Las que conservan la duración (menos de un minuto de diferencia) se cuentan aparte.
 - No entran las horas ocultas, descartadas, cronometradas o sin commits. Si falta algún commit de una corrección, se cuenta como no encontrada.
 
+Para verlo con tus datos, sin modificarlos:
+
+```sh
+swift run --package-path WorklogKit worklog-cli --accuracy
+```
+
 ## Avisos «Revisar»
 
 - **Inicio dudoso:** una sesión empieza con 3 commits en 2 minutos o menos, así que el inicio sale solo del margen previo. «Dar por buena» o corregirla quita el aviso.
