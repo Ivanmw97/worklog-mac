@@ -14,6 +14,11 @@ Las reglas con las que se propone el borrador.
 - Cada entrada del borrador (el tramo de un repo o proyecto dentro de una sesión) cuenta en el día en que empieza.
 - Las horas son estimadas: no incluyen trabajo sin commits y se quedan cortas si se hacen muchos commits seguidos al final.
 
+## Fuentes opcionales y calendario
+
+- En Ajustes › Estimación se pueden activar el historial de Git, los guardados de VS Code y los mensajes a Claude Code. Con alguna activa, las marcas separadas por 15 minutos o menos forman un rato de trabajo ([detalle](estimador-v2.md#fusión-implementada)).
+- Una reunión del calendario dura lo que el evento y tiene prioridad sobre lo estimado en ese rato.
+
 ## Qué se lee
 
 - Ramas locales, ramas remotas ya descargadas y `HEAD`. No se hace `fetch`.

@@ -13,6 +13,8 @@
 
 <img src="docs/images/borrador.png" width="840" alt="Draft of hours with the editor open">
 
+<img src="docs/images/reuniones.png" width="840" alt="Week of meetings, each one in its project color">
+
 </div>
 
 The app's interface is currently in Spanish only. Reports can be exported in Spanish, English, French, Portuguese or Italian.
@@ -27,6 +29,8 @@ The app's interface is currently in Spanish only. Reports can be exported in Spa
 </picture>
 
 </div>
+
+**New in 0.2.0:** meetings from your calendar, optional activity sources, root folders with all their repos, and a day filter.
 
 Estimated hours are a **draft** that you review. A pro forma is **not an invoice**.
 
@@ -48,7 +52,7 @@ Estimated hours are a **draft** that you review. A pro forma is **not an invoice
 
 ## Privacy
 
-Your data stays on your Mac.
+Today Worklog works without an account and your data stays on your Mac. An optional account is planned to also use it from the web, mobile or Windows; without it everything keeps working the same.
 
 - The app has no networking code and no third-party dependencies, and it does not upload your code.
 - Activity sources are off by default and enabled in Settings (Ajustes › Estimación). Only time and folder are used:

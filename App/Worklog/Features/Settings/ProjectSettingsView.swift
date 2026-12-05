@@ -172,28 +172,26 @@ struct ProjectSettingsView: View {
     private func members(of project: Project) -> some View {
         Section {
             ForEach(model.settings.repositories(in: project)) { repository in
-                HStack {
-                    Toggle(
-                        isOn: Binding(
-                            get: { repository.isIncluded },
-                            set: { included in
-                                model.update { $0.updateRepository(repository.path) { $0.isIncluded = included } }
-                            }
-                        )
-                    ) {
-                        Text(model.name(of: repository.path))
-                        path(repository.path)
+                // Una sola fila por repo: dos listas con los mismos repos se mezclan al dibujarse.
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Toggle(
+                            isOn: Binding(
+                                get: { repository.isIncluded },
+                                set: { included in
+                                    model.update { $0.updateRepository(repository.path) { $0.isIncluded = included } }
+                                }
+                            )
+                        ) {
+                            Text(model.name(of: repository.path))
+                            path(repository.path)
+                        }
+                        Spacer()
+                        Button("Sacar") {
+                            model.update { $0.updateRepository(repository.path) { $0.projectID = nil } }
+                        }
+                        .help("Vuelve a tener su propia fila")
                     }
-                    Spacer()
-                    Button("Sacar") {
-                        model.update { $0.updateRepository(repository.path) { $0.projectID = nil } }
-                    }
-                    .help("Vuelve a tener su propia fila")
-                }
-            }
-
-            ForEach(model.settings.repositories(in: project)) { repository in
-                LabeledContent(model.name(of: repository.path)) {
                     PreviousFolders(model: model, repository: repository)
                 }
             }

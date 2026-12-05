@@ -8,6 +8,7 @@ Todos los cambios importantes de Worklog se anotan aquí.
 
 ### Corregido
 
+- En Ajustes › Proyectos ya no se repiten ni se mezclan las filas de los repos de un proyecto.
 - El cronómetro de la barra de menús muestra los segundos y ya no parece parado al arrancar.
 
 ### Añadido
