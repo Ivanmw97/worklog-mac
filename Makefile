@@ -30,7 +30,10 @@ test-app: ## Pruebas de la app
 build: ## Compila la app
 	@set -o pipefail; $(XCODEBUILD) build 2>&1 | tee build-output.txt
 
+# Si la app sigue en la barra de menús, `open` mostraría la versión anterior.
 run: build ## Compila y abre la app
+	@pkill -x Worklog || true
+	@sleep 1
 	open $(APP)
 
 demo: build ## Abre la app con datos inventados

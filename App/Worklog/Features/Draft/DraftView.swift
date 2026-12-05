@@ -57,7 +57,8 @@ struct DraftView: View {
             }
             .padding(20)
             // En ventanas anchas las filas no se estiran hasta ser difíciles de leer.
-            .frame(maxWidth: 860, maxHeight: .infinity, alignment: .topLeading)
+            // Sin altura mínima, lo que no quepa se corta por abajo en vez de empujar toda la ventana.
+            .frame(maxWidth: 860, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
             .frame(maxWidth: .infinity)
             .inspector(
                 isPresented: Binding(

@@ -2,11 +2,12 @@ import SwiftUI
 
 struct RepoPickerSheet: View {
     let model: AppModel
+    var folders: [URL] = []
     let close: @MainActor () -> Void
 
     var body: some View {
         VStack(spacing: 12) {
-            RepoPicker(model: model)
+            RepoPicker(model: model, initialFolders: folders)
             Button("Listo", action: close)
                 .keyboardShortcut(.defaultAction)
         }

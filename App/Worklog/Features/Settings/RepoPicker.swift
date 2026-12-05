@@ -5,6 +5,8 @@ import WorklogGit
 
 struct RepoPicker: View {
     let model: AppModel
+    /// Carpetas ya elegidas fuera, desde la barra lateral.
+    var initialFolders: [URL] = []
 
     @State private var found: [String] = []
     @State private var addedHere: Set<String> = []
@@ -15,7 +17,7 @@ struct RepoPicker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Button("Elegir carpeta…", systemImage: "folder") {
+                Button("Elegir carpeta o repo…", systemImage: "folder") {
                     isChoosingFolder = true
                 }
                 .disabled(isSearching || !model.canEdit)
@@ -51,6 +53,11 @@ struct RepoPicker: View {
             }
 
             roots
+        }
+        .task {
+            if !initialFolders.isEmpty, !hasSearched {
+                search(initialFolders)
+            }
         }
         .fileImporter(
             isPresented: $isChoosingFolder,
@@ -185,6 +192,11 @@ struct RepoPicker: View {
                         settings.addRoot(result.folder, found: result.repositories)
                     }
                 }
+            }
+            // Quien elige un repo concreto ya ha dicho que lo quiere.
+            let direct = results.filter { $0.repositories == [$0.folder] }.map(\.folder).filter { !isAdded($0) }
+            if !direct.isEmpty, model.update({ $0.add(paths: direct) }) {
+                addedHere.formUnion(direct)
             }
             hasSearched = true
             isSearching = false
