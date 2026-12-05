@@ -64,6 +64,7 @@ struct SettingsView: View {
             .disabled(model.settings.usesActivitySources)
 
             ActivitySourcesSection(model: model)
+            CalendarSection(model: model)
 
             Section {
                 Button("Repetir asistente inicial") {

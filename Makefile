@@ -39,7 +39,7 @@ run: build ## Compila y abre la app
 demo: build ## Abre la app con datos inventados
 	@if pgrep -xq Worklog; then echo "Cierra Worklog antes de abrir la demo."; exit 1; fi
 	python3 scripts/demo.py $(DEMO)
-	WORKLOG_DATA_DIR="$(DEMO)/data" $(APP)/Contents/MacOS/Worklog
+	WORKLOG_DATA_DIR="$(DEMO)/data" WORKLOG_DEMO_CALENDAR=1 $(APP)/Contents/MacOS/Worklog
 
 install: ## Compila en modo Release y copia la app en Aplicaciones
 	@set -o pipefail; $(XCODEBUILD) -configuration Release build 2>&1 | tee build-output.txt

@@ -57,6 +57,7 @@ Tus datos se quedan en tu Mac.
 | Guardados de VS Code | El índice del historial local del editor |
 | Mensajes a Claude Code | Los archivos de sesión, que contienen la conversación; el texto no se guarda |
 
+- Los calendarios se leen con los permisos de macOS, solo los que marques y sin cambiar nada. El título de un evento se guarda cuando guardas sus horas o respondes de qué proyecto es.
 - Si moviste un repo, añade su carpeta anterior en Ajustes › Proyectos.
 - Lee los repos con el Git instalado y no hace `fetch`.
 - Tus datos se guardan en `~/Library/Application Support/Worklog/`, fuera del repo:

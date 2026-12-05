@@ -11,6 +11,10 @@ Todos los cambios importantes de Worklog se anotan aquí.
 ### Añadido
 
 - Fuentes de actividad opcionales (historial de Git, guardados de VS Code y mensajes a Claude Code) para proponer horas mejor, también cuando no hay commits.
+- Calendarios del Mac: los eventos de los que elijas se proponen como horas y se pregunta una vez de qué proyecto son.
+- Sección «Reuniones», con ejemplos mientras no haya un calendario conectado.
+- Filtro por día en las horas; el cronómetro de la ventana pasa a un botón que lo abre aparte.
+- Guía «Cómo funciona».
 - Añadir carpetas y repos desde la barra lateral, con un botón o arrastrándolos.
 - Carpetas raíz: se desglosan sus repos, se pueden juntar en proyectos y se avisa cuando aparecen nuevos.
 - Carpetas anteriores por repo, para no perder la actividad al moverlo.

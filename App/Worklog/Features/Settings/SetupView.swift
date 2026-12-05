@@ -66,8 +66,11 @@ struct SetupView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Tus commits siempre cuentan. Esto es opcional y puedes cambiarlo en Ajustes › Estimación.")
                     .foregroundStyle(.secondary)
-                Form { ActivitySourcesSection(model: model) }
-                    .formStyle(.grouped)
+                Form {
+                    ActivitySourcesSection(model: model)
+                    CalendarSection(model: model)
+                }
+                .formStyle(.grouped)
             }
         }
     }
