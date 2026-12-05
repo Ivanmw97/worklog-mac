@@ -127,6 +127,9 @@ struct DraftView: View {
         section = .hours
 
         switch request {
+        case .meetings:
+            section = .meetings
+            selection = nil
         case .entry(let id):
             if let entry = model.draft.entries.first(where: { $0.id == id }) {
                 show(id, startingAt: entry.start)

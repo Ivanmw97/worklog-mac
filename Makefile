@@ -51,7 +51,7 @@ install: ## Compila en modo Release y copia la app en Aplicaciones
 screenshots: build ## Abre la demo, captura sus ventanas en docs/images y la cierra
 	@if pgrep -xq Worklog; then echo "Cierra Worklog antes de hacer las capturas."; exit 1; fi
 	python3 scripts/demo.py $(DEMO)
-	WORKLOG_DATA_DIR="$(DEMO)/data" WORKLOG_SCREENSHOTS="$(CURDIR)/docs/images" \
+	WORKLOG_DATA_DIR="$(DEMO)/data" WORKLOG_SCREENSHOTS="$(CURDIR)/docs/images" WORKLOG_DEMO_CALENDAR=1 \
 	$(APP)/Contents/MacOS/Worklog -ApplePersistenceIgnoreState YES
 
 format: ## Formatea el código con swift format

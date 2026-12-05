@@ -8,6 +8,7 @@ import WorklogSources
 enum DraftRequest: Equatable {
     case entry(String)
     case newEntry
+    case meetings
     case project(String)
 }
 
